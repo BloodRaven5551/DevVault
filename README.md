@@ -1,75 +1,190 @@
-# React + TypeScript + Vite
+# DevVault
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> A local-first engineering workspace for competitive programmers and software developers.
 
-Currently, two official plugins are available:
+## Project Status
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Current Version:** v0.1.0-dev
 
-## React Compiler
+DevVault is currently under active development. The primary goal is to build a modular, offline-first platform that unifies multiple competitive programming platforms into a single desktop workspace.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Current
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- React + TypeScript frontend
+- Express backend
+- REST API architecture
+- Codeforces provider
+- Modular provider system
+- TypeScript throughout the project
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Planned
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- SQLite offline database
+- Offline synchronization
+- Advanced search
+- Bookmarks
+- Personal notes
+- LeetCode support
+- AtCoder support
+- GitHub integration
+- Electron desktop application
+- AI-powered assistant
 
-```
+---
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Architecture
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Frontend
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- React
+- TypeScript
+- Vite
+
+### Backend
+
+- Express
+- REST API
+- SQLite (planned)
+
+### Data Flow
 
 ```
+React Frontend
+        │
+        ▼
+ REST API (Express)
+        │
+        ▼
+ Provider Layer
+        │
+        ▼
+Codeforces / Future Providers
+```
+
+---
+
+## Project Structure
+
+```
+DevVault/
+├── backend/
+├── docs/
+├── public/
+├── scripts/
+├── src/
+├── tests/
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── README.md
+├── ROADMAP.md
+├── TODO.md
+└── VERSION
+```
+
+---
+
+## Tech Stack
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+
+### Backend
+
+- Express
+- Node.js
+
+### Database
+
+- SQLite (planned)
+
+---
+
+## Getting Started
+
+### Clone the repository
+
+```bash
+git clone <repository-url>
+cd DevVault
+```
+
+### Frontend
+
+```bash
+npm install
+npm run dev
+```
+
+### Backend
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+---
+
+## Documentation
+
+Project documentation is available inside the `docs/` directory.
+
+- Architecture
+- API
+- Database Design
+- Provider System
+- Sync Engine
+- Coding Guidelines
+
+---
+
+## Roadmap
+
+### v0.1
+
+- Backend API
+- Codeforces Provider
+- Frontend Integration
+
+### v0.2
+
+- SQLite
+- Offline Cache
+- Search
+
+### v0.3
+
+- LeetCode
+- AtCoder
+- GitHub
+
+### v0.4
+
+- Electron Desktop Application
+
+### v1.0
+
+- AI Assistant
+- Stable Release
+
+---
+
+## Contributing
+
+Contributions, bug reports and feature suggestions are welcome.
+
+Please read `CONTRIBUTING.md` before submitting changes.
+
+---
+
+## License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.
