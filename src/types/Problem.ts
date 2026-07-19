@@ -7,7 +7,7 @@ export interface Problem {
 
   title: string;
 
-  difficulty: "Easy" | "Medium" | "Hard";
+  difficulty: Difficulty;
 
   rating?: number;
 
@@ -19,7 +19,7 @@ export interface Problem {
 
   output?: string;
 
-  examples: string[];
+  examples: Example[];
 
   constraints?: string;
 
@@ -27,3 +27,15 @@ export interface Problem {
 
   lastUpdated: Date;
 }
+
+export interface Example {
+  input: string;
+  output: string;
+  explanation?: string;
+}
+
+export type Difficulty =
+  | "Easy"
+  | "Medium"
+  | "Hard"
+  | "Unrated";
