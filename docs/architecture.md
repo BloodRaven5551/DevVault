@@ -4,6 +4,23 @@
 
 DevVault follows a client-server architecture.
 
+                  React
+                    │
+                    ▼
+               ProblemService
+                    │
+                    ▼
+                 REST API
+                    │
+                    ▼
+              Express Backend
+                    │
+                    ▼
+               Provider Layer
+                    │
+                    ▼
+                Codeforces
+
 Frontend:
 - React
 - TypeScript
@@ -14,5 +31,5 @@ Backend:
 - SQLite
 - REST API
 
-The frontend communicates only with the backend.
-The backend communicates with external providers.
+The frontend is provider-agnostic.
+All provider logic resides in the backend.

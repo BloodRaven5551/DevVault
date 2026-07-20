@@ -1,20 +1,9 @@
-import { ProviderManager } from "../providers/ProviderManager";
 import type { Problem } from "../types/Problem";
+import { getProblems } from "../api/problems";
 
 export class ProblemService {
-  private manager = new ProviderManager();
-
   async getProblems(): Promise<Problem[]> {
-    const providers = this.manager.getProviders();
-
-    const allProblems: Problem[] = [];
-
-    for (const provider of providers) {
-      const problems = await provider.getProblems();
-      allProblems.push(...problems);
-    }
-
-    return allProblems;
+    return getProblems();
   }
 
   async search(query: string): Promise<Problem[]> {

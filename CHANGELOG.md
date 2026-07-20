@@ -4,14 +4,13 @@ All notable changes to DevVault will be documented here.
 
 ## [Unreleased]
 
-### Added
-- Express backend
-- Codeforces provider
-- REST API
-- Provider architecture
-
 ### Changed
-- Refactored project into frontend + backend architecture
+- Frontend now communicates exclusively with the backend REST API.
+- Removed provider layer from the frontend.
+- Added centralized API client for backend communication.
+
+### Added
+- Loading and error handling for API requests.
 
 ---
 

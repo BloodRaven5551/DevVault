@@ -9,7 +9,7 @@
 - [x] Express backend
 - [x] REST API
 
-- [ ] Move frontend to backend API
+- [x] Move frontend to backend API
 - [ ] SQLite integration
 - [ ] Search API
 - [ ] Offline cache
