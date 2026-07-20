@@ -10,6 +10,7 @@
 - [x] REST API
 
 - [x] Move frontend to backend API
+- [x] Backend Service Layer
 - [ ] SQLite integration
 - [ ] Search API
 - [ ] Offline cache

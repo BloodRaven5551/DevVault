@@ -4,22 +4,28 @@
 
 DevVault follows a client-server architecture.
 
-                  React
-                    │
-                    ▼
-               ProblemService
-                    │
-                    ▼
+               React Frontend
+                      │
+                      ▼
+              Frontend Service
+                      │
+                      ▼
                  REST API
-                    │
-                    ▼
-              Express Backend
-                    │
-                    ▼
-               Provider Layer
-                    │
-                    ▼
-                Codeforces
+                      │
+                      ▼
+             ProblemController
+                      │
+                      ▼
+          Backend ProblemService
+                      │
+                      ▼
+              ProviderManager
+                      │
+                      ▼
+            CodeforcesProvider
+                      │
+                      ▼
+             Codeforces API
 
 Frontend:
 - React
@@ -33,3 +39,14 @@ Backend:
 
 The frontend is provider-agnostic.
 All provider logic resides in the backend.
+
+### Backend Architecture
+
+The backend follows a layered architecture:
+
+- Controllers handle HTTP requests and responses.
+- Services contain business logic.
+- ProviderManager coordinates external providers.
+- Providers communicate with external APIs.
+
+This separation keeps controllers lightweight and makes future features such as SQLite caching, search, and multi-provider support easier to implement.

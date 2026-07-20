@@ -27,3 +27,15 @@
 ### Result
 
 The frontend is now completely decoupled from external providers. All external communication flows through the backend.
+
+## 20 July 2026
+
+### Completed
+
+- Introduced a backend `ProblemService`.
+- Added a backend `ProviderManager`.
+- Refactored controllers to delegate business logic to the service layer.
+
+### Result
+
+The backend now follows a layered architecture where controllers handle HTTP requests, services contain business logic, and providers communicate with external platforms.

@@ -5,9 +5,9 @@ All notable changes to DevVault will be documented here.
 ## [Unreleased]
 
 ### Changed
-- Frontend now communicates exclusively with the backend REST API.
-- Removed provider layer from the frontend.
-- Added centralized API client for backend communication.
+- Introduced a backend service layer for problem management.
+- Moved business logic out of controllers into `ProblemService`.
+- Added `ProviderManager` to the backend for managing external providers.
 
 ### Added
 - Loading and error handling for API requests.

@@ -16,7 +16,8 @@ export class ProviderManager {
 
   getProvider(name: string): Provider | undefined {
     return this.providers.find(
-      (provider) => provider.name.toLowerCase() === name.toLowerCase()
+      (provider) =>
+        provider.name.toLowerCase() === name.toLowerCase()
     );
   }
 }

@@ -1,14 +1,15 @@
 import { Request, Response } from "express";
-import { CodeforcesProvider } from "../../providers/codeforces/CodeforcesProvider";
+import { ProblemService } from "../../services/ProblemService";
 
-const provider = new CodeforcesProvider();
+const service = new ProblemService();
 
 export async function getProblems(_req: Request, res: Response) {
   try {
-    const problems = await provider.getProblems();
+    const problems = await service.getProblems();
     res.json(problems);
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Failed to fetch problems",
     });
