@@ -10,7 +10,16 @@ All notable changes to DevVault will be documented here.
 - Added `ProviderManager` to the backend for managing external providers.
 
 ### Added
-- Loading and error handling for API requests.
+
+- SQLite database infrastructure.
+- Automatic database initialization during server startup.
+- Initial database schema for programming problems.
+- Repository layer for database access.
+- Promise-based SQLite helper utilities.
+- SQLite-backed caching for programming problems.
+- ProblemService now loads cached problems before contacting external providers.
+- Manual cache refresh endpoint (`POST /api/problems/refresh`).
+- SQLite-backed caching for programming problems.
 
 ---
 

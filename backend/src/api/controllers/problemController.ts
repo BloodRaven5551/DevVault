@@ -15,3 +15,19 @@ export async function getProblems(_req: Request, res: Response) {
     });
   }
 }
+
+export async function refreshProblems(_req: Request, res: Response) {
+  try {
+    await service.refreshProblems();
+
+    res.status(200).json({
+      message: "Problem cache refreshed successfully.",
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Failed to refresh problem cache.",
+    });
+  }
+}

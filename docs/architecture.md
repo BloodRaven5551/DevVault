@@ -4,28 +4,29 @@
 
 DevVault follows a client-server architecture.
 
-               React Frontend
-                      │
-                      ▼
-              Frontend Service
-                      │
-                      ▼
-                 REST API
-                      │
-                      ▼
-             ProblemController
-                      │
-                      ▼
-          Backend ProblemService
-                      │
-                      ▼
-              ProviderManager
-                      │
-                      ▼
-            CodeforcesProvider
-                      │
-                      ▼
-             Codeforces API
+              React
+                │
+                ▼
+        Frontend Service
+                │
+                ▼
+            REST API
+                │
+                ▼
+         ProblemController
+                │
+                ▼
+          ProblemService
+                │
+                ├───────────────┐
+                ▼               ▼
+        ProblemRepository   ProviderManager
+                │               │
+                ▼               ▼
+              SQLite      CodeforcesProvider
+
+- ProblemService is responsible for cache population, retrieval, and refresh operations.
+
 
 Frontend:
 - React

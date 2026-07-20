@@ -39,3 +39,18 @@ The frontend is now completely decoupled from external providers. All external c
 ### Result
 
 The backend now follows a layered architecture where controllers handle HTTP requests, services contain business logic, and providers communicate with external platforms.
+
+## 20 July 2026
+
+### Completed
+
+- Set up SQLite database infrastructure.
+- Added schema initialization.
+- Configured automatic database creation during server startup.
+- Prepared the project for the repository layer.
+- Created ProblemRepository.
+- Centralized SQL operations.
+- Added async SQLite helper functions.
+- Connected ProblemRepository to ProblemService.
+- Implemented SQLite cache.
+- Added automatic caching of provider data.

@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 import problemRoutes from "./api/routes/problemRoutes";
+import { initializeDatabase } from "./database/init";
+
+initializeDatabase();
 
 const app = express();
 

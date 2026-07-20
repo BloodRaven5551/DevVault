@@ -15,6 +15,20 @@
 - [ ] Search API
 - [ ] Offline cache
 
+## SQLite
+
+- [x] Database connection
+- [x] Schema
+- [x] Database initialization
+- [x] Repository layer
+- [x] Cache provider data
+
+- [ ] SQL search
+- [ ] Manual sync scheduling
+- [ ] Multi-provider support
+- [ ] Bookmarks
+- [ ] Notes
+
 ---
 
 ## Sprint 2 - Core Features
