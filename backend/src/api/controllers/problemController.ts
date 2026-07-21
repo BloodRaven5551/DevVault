@@ -31,3 +31,25 @@ export async function refreshProblems(_req: Request, res: Response) {
     });
   }
 }
+
+export async function searchProblems(req: Request, res: Response) {
+  try {
+    const query = String(req.query.q ?? "");
+
+    if (!query.trim()) {
+      return res.status(400).json({
+        error: "Missing search query.",
+      });
+    }
+
+    const problems = await service.search(query);
+
+    res.json(problems);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Failed to search problems.",
+    });
+  }
+}

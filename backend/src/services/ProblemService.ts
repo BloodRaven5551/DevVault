@@ -6,17 +6,10 @@ export class ProblemService {
   private providerManager = new ProviderManager();
   private repository = new ProblemRepository();
 
-  async getProblems(): Promise<Problem[]> {
-    //Check cache
-    if (await this.repository.exists()) {
-      console.log("Returning problems from SQLite.");
-
-      return await this.repository.getAll();
-    }
-
-    //Fetch from providers
-    console.log("Fetching problems from providers...");
-
+  /**
+   * Fetches problems from all configured providers.
+   */
+  private async fetchAllProviderProblems(): Promise<Problem[]> {
     const providers = this.providerManager.getProviders();
 
     const allProblems: Problem[] = [];
@@ -26,7 +19,23 @@ export class ProblemService {
       allProblems.push(...problems);
     }
 
-    //Cache results
+    return allProblems;
+  }
+
+  /**
+   * Returns cached problems if available.
+   * Otherwise fetches from providers and caches them.
+   */
+  async getProblems(): Promise<Problem[]> {
+    if (await this.repository.exists()) {
+      console.log("Returning problems from SQLite.");
+      return await this.repository.getAll();
+    }
+
+    console.log("Fetching problems from providers...");
+
+    const allProblems = await this.fetchAllProviderProblems();
+
     await this.repository.saveAll(allProblems);
 
     console.log(`Cached ${allProblems.length} problems.`);
@@ -34,19 +43,27 @@ export class ProblemService {
     return allProblems;
   }
 
+  /**
+   * Returns a single problem by ID.
+   */
   async getProblem(id: string): Promise<Problem | null> {
     return await this.repository.getById(id);
   }
 
+  /**
+   * Searches cached problems.
+   */
+  async search(query: string): Promise<Problem[]> {
+    return await this.repository.search(query);
+  }
+
+  /**
+   * Refreshes the local cache from all providers.
+   */
   async refreshProblems(): Promise<void> {
-    const providers = this.providerManager.getProviders();
+    console.log("Refreshing problem cache...");
 
-    const allProblems: Problem[] = [];
-
-    for (const provider of providers) {
-      const problems = await provider.getProblems();
-      allProblems.push(...problems);
-    }
+    const allProblems = await this.fetchAllProviderProblems();
 
     await this.repository.clear();
     await this.repository.saveAll(allProblems);

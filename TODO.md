@@ -23,11 +23,15 @@
 - [x] Repository layer
 - [x] Cache provider data
 
-- [ ] SQL search
+- [x] SQL search
 - [ ] Manual sync scheduling
 - [ ] Multi-provider support
 - [ ] Bookmarks
 - [ ] Notes
+- [ ] Full-text search (FTS5)
+- [ ] Search filters
+- [ ] Pagination
+- [ ] Sorting
 
 ---
 

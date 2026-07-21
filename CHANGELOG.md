@@ -20,6 +20,7 @@ All notable changes to DevVault will be documented here.
 - ProblemService now loads cached problems before contacting external providers.
 - Manual cache refresh endpoint (`POST /api/problems/refresh`).
 - SQLite-backed caching for programming problems.
+- Server-side problem search using SQLite.
 
 ---
 

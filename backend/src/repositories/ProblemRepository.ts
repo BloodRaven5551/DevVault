@@ -123,4 +123,23 @@ export class ProblemRepository {
   async exists(): Promise<boolean> {
     return (await this.count()) > 0;
   }
+
+  async search(query: string): Promise<Problem[]> {
+  const rows = await sqlite.all<any>(
+    `
+    SELECT *
+    FROM problems
+    WHERE
+      title LIKE ?
+      OR tags LIKE ?
+    ORDER BY rating ASC
+    `,
+    [
+      `%${query}%`,
+      `%${query}%`,
+    ]
+  );
+
+  return rows.map((row) => this.mapRow(row));
+  } 
 }
