@@ -61,3 +61,15 @@ The backend now follows a layered architecture where controllers handle HTTP req
 - Implemented `GET /api/problems/:id`.
 - Added controller and route for retrieving a single cached problem.
 - Returns 404 if the problem does not exist.
+
+### Bookmark Management
+
+Implemented a complete bookmark management system.
+
+- Added bookmarks table to SQLite.
+- Created BookmarkRepository.
+- Added BookmarkService.
+- Added BookmarkController.
+- Added BookmarkRoutes.
+- Registered bookmark routes.
+- Supports adding, removing, and listing bookmarked problems.

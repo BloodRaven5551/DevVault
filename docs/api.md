@@ -60,3 +60,9 @@ GET /api/problems/codeforces_4A
 {
   "error": "Problem not found."
 }
+
+## GET /api/bookmarks   
+
+## POST /api/bookmarks/:id
+
+## DELETE /api/bookmarks/:id

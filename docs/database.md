@@ -52,3 +52,10 @@ ProblemService
           │
           ▼
       Return Results
+
+## bookmarks
+---------
+problem_id
+created_at
+
+- It references problems.id

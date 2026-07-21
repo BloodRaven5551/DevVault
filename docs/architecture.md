@@ -25,6 +25,24 @@ DevVault follows a client-server architecture.
                 ▼               ▼
               SQLite      CodeforcesProvider
 
+
+              React
+                │
+                ▼
+           Bookmark API
+                │
+                ▼
+         BookmarkController
+                │
+                ▼
+          BookmarkService
+                │
+                ▼
+         BookmarkRepository
+                │
+                ▼
+             SQLite
+
 - ProblemService is responsible for cache population, retrieval, and refresh operations.
 - All the search operations are executed by the repository through SQLite.
 

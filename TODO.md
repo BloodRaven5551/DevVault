@@ -8,27 +8,37 @@
 - [x] Codeforces integration
 - [x] Express backend
 - [x] REST API
-
 - [x] Move frontend to backend API
 - [x] Backend Service Layer
-- [ ] SQLite integration
-- [ ] Search API
-- [ ] Offline cache
+- [x] SQLite integration
+- [x] Search API
+- [x] Offline cache
 
-## SQLite
+---
+
+## Backend Data Layer
+
+### Database
 
 - [x] Database connection
 - [x] Schema
 - [x] Database initialization
+
+### Repository
+
 - [x] Repository layer
 - [x] Cache provider data
-
 - [x] SQL search
 - [x] Problem Details API
+- [x] Bookmark management
+
+### Future Improvements
+
+- [ ] Problem status
+- [ ] Notes
+- [ ] Collections
 - [ ] Manual sync scheduling
 - [ ] Multi-provider support
-- [ ] Bookmarks
-- [ ] Notes
 - [ ] Full-text search (FTS5)
 - [ ] Search filters
 - [ ] Pagination
@@ -36,26 +46,41 @@
 
 ---
 
-## Sprint 2 - Core Features
+## Sprint 2 - User Features
 
-- [ ] Authentication
+- [ ] Problem status (Todo / Attempted / Solved)
 - [ ] Notes
-- [ ] Bookmarks
+- [ ] Collections
 - [ ] Tags
 - [ ] Recent Problems
+- [ ] Statistics Dashboard
 
 ---
 
-## Sprint 3 - Desktop
+## Sprint 3 - Desktop Experience
 
 - [ ] Electron
+- [ ] Monaco Editor
+- [ ] Offline Test Runner
 - [ ] Local settings
 - [ ] Auto updates
 
 ---
 
-## Sprint 4 - AI
+## Sprint 4 - AI Features
 
 - [ ] AI explanations
 - [ ] AI hints
 - [ ] AI code review
+- [ ] AI complexity analysis
+- [ ] AI study recommendations
+
+---
+
+## Sprint 5 - Synchronization
+
+- [ ] Multi-provider support
+- [ ] Offline sync engine
+- [ ] Submission synchronization
+- [ ] Automatic cache refresh
+- [ ] Conflict resolution

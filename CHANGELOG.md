@@ -5,7 +5,9 @@ All notable changes to DevVault will be documented here.
 ## [Unreleased]
 
 ## Added
-- Added `GET /api/problems/:id` endpoint for retrieving a single problem.
+- Bookmark management API.
+- Added local bookmark storage using SQLite.
+- Added endpoints to add, remove, and list bookmarks.
 
 ---
 
