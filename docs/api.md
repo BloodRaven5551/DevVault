@@ -43,3 +43,20 @@ http://localhost:3000/api/problems/search?q=tree
 Response
 
 {"id":"2247E","provider":"Codeforces","providerProblemId":"2247E","title":"Build a Tree","difficulty":"Easy","rating":null,"tags":["constructive algorithms","trees"],"statement":"","examples":[],"lastUpdated":"2026-07-20T05:40:11.000Z"}
+
+## GET /api/problems/:id
+
+Returns a single problem by its unique ID.
+
+GET /api/problems/codeforces_4A
+
+{
+  "id": "...",
+  "provider": "...",
+  "title": "...",
+  ...
+}
+
+{
+  "error": "Problem not found."
+}

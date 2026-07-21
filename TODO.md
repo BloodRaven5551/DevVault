@@ -24,6 +24,7 @@
 - [x] Cache provider data
 
 - [x] SQL search
+- [x] Problem Details API
 - [ ] Manual sync scheduling
 - [ ] Multi-provider support
 - [ ] Bookmarks

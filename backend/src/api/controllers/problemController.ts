@@ -53,3 +53,28 @@ export async function searchProblems(req: Request, res: Response) {
     });
   }
 }
+
+export async function getProblem(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { id } = req.params;
+
+    const problem = await service.getProblem(id);
+
+    if (!problem) {
+      return res.status(404).json({
+        error: "Problem not found.",
+      });
+    }
+
+    res.json(problem);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Failed to retrieve problem.",
+    });
+  }
+}

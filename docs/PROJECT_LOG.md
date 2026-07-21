@@ -54,3 +54,10 @@ The backend now follows a layered architecture where controllers handle HTTP req
 - Connected ProblemRepository to ProblemService.
 - Implemented SQLite cache.
 - Added automatic caching of provider data.
+
+## 21 July 2026
+
+### Problem Details API
+- Implemented `GET /api/problems/:id`.
+- Added controller and route for retrieving a single cached problem.
+- Returns 404 if the problem does not exist.
