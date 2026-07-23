@@ -26,3 +26,6 @@ dist-ssr
 backend/database/*.db
 backend/database/*.sqlite
 backend/database/*.sqlite3
+
+backend/workspace/*
+!backend/workspace/.gitkeep

@@ -1,10 +1,12 @@
 import { ProviderManager } from "../providers/ProviderManager";
 import { ProblemRepository } from "../repositories/ProblemRepository";
 import type { Problem } from "../types/Problem";
+import { WorkspaceManager } from "../workspace/managers/WorkspaceManager";
 
 export class ProblemService {
-  private providerManager = new ProviderManager();
-  private repository = new ProblemRepository();
+  private readonly providerManager = new ProviderManager();
+  private readonly repository = new ProblemRepository();
+  private readonly workspaceManager = new WorkspaceManager();
 
   /**
    * Fetches problems from all configured providers.
@@ -47,7 +49,17 @@ export class ProblemService {
    * Returns a single problem by ID.
    */
   async getProblem(id: string): Promise<Problem | null> {
-    return await this.repository.getById(id);
+    const problem = await this.repository.getById(id);
+
+    if (!problem) {
+        return null;
+    }
+
+    if (!(await this.workspaceManager.workspaceExists(problem))) {
+        await this.workspaceManager.createWorkspace(problem);
+    }
+
+    return problem;
   }
 
   /**

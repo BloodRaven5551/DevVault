@@ -5,9 +5,15 @@ All notable changes to DevVault will be documented here.
 ## [Unreleased]
 
 ## Added
-- Bookmark management API.
-- Added local bookmark storage using SQLite.
-- Added endpoints to add, remove, and list bookmarks.
+
+- Implemented WorkspaceManager for local problem workspaces.
+- Automatic workspace creation when a problem is opened.
+- Generated workspace includes:
+  - solution.cpp
+  - metadata.json
+  - notes.json
+  - submissions.json
+  - problem.json
 
 ---
 
