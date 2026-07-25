@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { ProblemService } from "./services/ProblemService";
-import type { Problem } from "./types/Problem";
+import { useNavigate } from "react-router-dom";
+
+import { ProblemService } from "../services/ProblemService";
+import type { Problem } from "../types/Problem";
 
 const service = new ProblemService();
 
-function App() {
+export default function ProblemListPage() {
+  const navigate = useNavigate();
+
   const [problems, setProblems] = useState<Problem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,11 +48,13 @@ function App() {
         problems.map((problem) => (
           <div
             key={problem.id}
+            onClick={() => navigate(`/problems/${problem.id}`)}
             style={{
               border: "1px solid #ccc",
               marginBottom: "1rem",
               padding: "1rem",
               borderRadius: "8px",
+              cursor: "pointer",
             }}
           >
             <h3>{problem.title}</h3>
@@ -60,5 +66,3 @@ function App() {
     </div>
   );
 }
-
-export default App;

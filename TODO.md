@@ -1,86 +1,112 @@
 # DevVault TODO
 
-## Sprint 1 - Foundation
+---
+
+# Sprint 1 — Foundation ✅
 
 - [x] Initialize project
 - [x] React setup
+- [x] Express backend
 - [x] Provider architecture
 - [x] Codeforces integration
-- [x] Express backend
 - [x] REST API
-- [x] Move frontend to backend API
-- [x] Backend Service Layer
+- [x] Backend service layer
 - [x] SQLite integration
+- [x] Repository layer
 - [x] Search API
 - [x] Offline cache
-
----
-
-## Backend Data Layer
-
-### Database
-
-- [x] Database connection
-- [x] Schema
-- [x] Database initialization
-
-### Repository
-
-- [x] Repository layer
-- [x] Cache provider data
-- [x] SQL search
-- [x] Problem Details API
 - [x] Bookmark management
-
-### Future Improvements
-
-- [ ] Problem status
-- [ ] Notes
-- [ ] Collections
-- [ ] Manual sync scheduling
-- [ ] Multi-provider support
-- [ ] Full-text search (FTS5)
-- [ ] Search filters
-- [ ] Pagination
-- [ ] Sorting
+- [x] Workspace manager
+- [x] Automatic workspace creation
+- [x] Frontend/backend separation
+- [x] React Router
+- [x] Problem Details page
+- [x] Frontend workspace integration
 
 ---
 
-## Sprint 2 - User Features
+# Sprint 2 — Workspace
 
-- [ ] Problem status (Todo / Attempted / Solved)
-- [ ] Notes
+## Problem Viewer
+
+- [ ] Display full problem statement
+- [ ] Constraints
+- [ ] Examples
+- [ ] Input / Output format
+
+## Workspace
+
+- [ ] Monaco Editor
+- [ ] Load solution.cpp
+- [ ] Auto-save solution
+- [ ] Workspace metadata API
+- [ ] Favorite workspace
+- [ ] Recent workspaces
+
+## Notes
+
+- [ ] Notes API
+- [ ] Rich text notes
+- [ ] Auto-save notes
+
+## Submission History
+
+- [ ] Submission history API
+- [ ] Local submission storage
+- [ ] Timeline view
+
+---
+
+# Sprint 3 — User Features
+
 - [ ] Collections
 - [ ] Tags
-- [ ] Recent Problems
-- [ ] Statistics Dashboard
+- [ ] Statistics dashboard
+- [ ] Recently solved
+- [ ] Search filters
+- [ ] Sorting
+- [ ] Pagination
+- [ ] Full-text search (FTS5)
 
 ---
 
-## Sprint 3 - Desktop Experience
+# Sprint 4 — Synchronization
+
+- [ ] Multi-provider support
+- [ ] LeetCode provider
+- [ ] AtCoder provider
+- [ ] GitHub integration
+- [ ] Offline sync engine
+- [ ] Submission synchronization
+- [ ] Conflict resolution
+- [ ] Scheduled sync
+
+---
+
+# Sprint 5 — Desktop Experience
 
 - [ ] Electron
-- [ ] Monaco Editor
-- [ ] Offline Test Runner
+- [ ] Offline test runner
 - [ ] Local settings
 - [ ] Auto updates
 
 ---
 
-## Sprint 4 - AI Features
+# Sprint 6 — AI Features
 
 - [ ] AI explanations
 - [ ] AI hints
 - [ ] AI code review
 - [ ] AI complexity analysis
+- [ ] AI insights
 - [ ] AI study recommendations
 
 ---
 
-## Sprint 5 - Synchronization
+# Long-Term
 
-- [ ] Multi-provider support
-- [ ] Offline sync engine
-- [ ] Submission synchronization
-- [ ] Automatic cache refresh
-- [ ] Conflict resolution
+- [ ] Plugin system
+- [ ] Theme marketplace
+- [ ] Team workspaces
+- [ ] Cloud backup
+- [ ] DevVault CLI

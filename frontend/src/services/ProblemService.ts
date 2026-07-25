@@ -1,5 +1,8 @@
 import type { Problem } from "../types/Problem";
-import { getProblems } from "../api/problems";
+import {
+  getProblems,
+  getProblem,
+} from "../api/problems";
 
 export class ProblemService {
   async getProblems(): Promise<Problem[]> {
@@ -18,9 +21,7 @@ export class ProblemService {
     );
   }
 
-  async getProblem(id: string): Promise<Problem | null> {
-    const problems = await this.getProblems();
-
-    return problems.find((problem) => problem.id === id) ?? null;
+  async getProblem(id: string): Promise<Problem> {
+    return getProblem(id);
   }
 }

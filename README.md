@@ -6,77 +6,140 @@
 
 **Current Version:** v0.1.0-dev
 
-DevVault is currently under active development. The primary goal is to build a modular, offline-first platform that unifies multiple competitive programming platforms into a single desktop workspace.
+DevVault is an offline-first workspace that brings multiple competitive programming platforms into a unified local development environment. It provides automatic workspace management, local caching, and a modular architecture designed for future AI-assisted development.
 
 ---
 
-## Features
-
-### Current
-
-- React + TypeScript frontend
-- Express backend
-- REST API architecture
-- Codeforces provider
-- Modular provider system
-- TypeScript throughout the project
-
-### Planned
-
-- SQLite offline database
-- Offline synchronization
-- Advanced search
-- Bookmarks
-- Personal notes
-- LeetCode support
-- AtCoder support
-- GitHub integration
-- Electron desktop application
-- AI-powered assistant
-
----
-
-## Architecture
+## Current Features
 
 ### Frontend
+
+- React + TypeScript
+- Vite
+- React Router
+- Problem browser
+- Problem Details page
+- Automatic backend integration
+
+### Backend
+
+- Express REST API
+- SQLite database
+- Repository pattern
+- Service layer
+- Provider architecture
+- Workspace management
+- Automatic workspace creation
+
+### Supported Providers
+
+- ✅ Codeforces
+- 🚧 LeetCode (planned)
+- 🚧 AtCoder (planned)
+
+---
+
+## Planned Features
+
+- Monaco Editor
+- Personal notes
+- Collections
+- Submission history
+- Offline synchronization
+- AI insights
+- GitHub integration
+- Electron desktop application
+
+---
+
+# Architecture
+
+## Frontend
 
 - React
 - TypeScript
 - Vite
+- React Router
 
-### Backend
+## Backend
 
 - Express
-- REST API
-- SQLite (planned)
+- SQLite
+- Repository Pattern
+- Service Layer
 
-### Data Flow
+---
+
+## High-Level Architecture
 
 ```
-React Frontend
+                Frontend (React)
+
+                        │
+                        ▼
+
+                REST API (Express)
+
+        ┌───────────────┴───────────────┐
+        ▼                               ▼
+
+ Problem Service                Bookmark Service
+        │                               │
+        ▼                               ▼
+
+ Problem Repository          Bookmark Repository
         │
         ▼
- REST API (Express)
+
+      SQLite Database
         │
         ▼
- Provider Layer
+
+  Provider Manager
         │
         ▼
-Codeforces / Future Providers
+
+   Codeforces Provider
 ```
 
 ---
 
-## Project Structure
+## Workspace Flow
+
+```
+Problem List
+      │
+      ▼
+Problem Details
+      │
+      ▼
+GET /api/problems/:id
+      │
+      ▼
+WorkspaceManager
+      │
+      ▼
+backend/workspace/
+```
+
+---
+
+# Project Structure
 
 ```
 DevVault/
+│
 ├── backend/
+│   ├── src/
+│   └── workspace/
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
 ├── docs/
-├── public/
-├── scripts/
-├── src/
-├── tests/
+│
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── LICENSE
@@ -88,42 +151,33 @@ DevVault/
 
 ---
 
-## Tech Stack
+# Tech Stack
 
 ### Frontend
 
 - React
 - TypeScript
 - Vite
+- React Router
 
 ### Backend
 
 - Express
+- SQLite
 - Node.js
-
-### Database
-
-- SQLite (planned)
 
 ---
 
-## Getting Started
+# Getting Started
 
-### Clone the repository
+## Clone
 
 ```bash
 git clone <repository-url>
 cd DevVault
 ```
 
-### Frontend
-
-```bash
-npm install
-npm run dev
-```
-
-### Backend
+## Backend
 
 ```bash
 cd backend
@@ -131,60 +185,90 @@ npm install
 npm run dev
 ```
 
+Runs on:
+
+```
+http://localhost:3000
+```
+
 ---
 
-## Documentation
+## Frontend
 
-Project documentation is available inside the `docs/` directory.
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Runs on:
+
+```
+http://localhost:5173
+```
+
+---
+
+# Current Development Progress
+
+- ✅ Backend API
+- ✅ SQLite integration
+- ✅ Repository layer
+- ✅ Search API
+- ✅ Bookmark system
+- ✅ Workspace manager
+- ✅ Automatic workspace creation
+- ✅ React Router
+- ✅ Problem Details page
+- ✅ Frontend ↔ Backend integration
+
+---
+
+# Documentation
+
+Documentation is available in the `docs/` directory.
 
 - Architecture
-- API
-- Database Design
+- Database
 - Provider System
 - Sync Engine
-- Coding Guidelines
+- Roadmap
 
 ---
 
-## Roadmap
+# Roadmap
 
-### v0.1
+## v0.1
 
-- Backend API
-- Codeforces Provider
-- Frontend Integration
+- Backend
+- Frontend
+- Routing
+- Workspace System
 
-### v0.2
+## v0.2
 
-- SQLite
-- Offline Cache
-- Search
+- Monaco Editor
+- Problem Statement
+- Notes
+- Submission History
 
-### v0.3
+## v0.3
 
-- LeetCode
-- AtCoder
-- GitHub
+- Collections
+- Offline Sync
+- Multi-provider Support
 
-### v0.4
+## v0.4
 
 - Electron Desktop Application
 
-### v1.0
+## v1.0
 
 - AI Assistant
 - Stable Release
 
 ---
 
-## Contributing
+# License
 
-Contributions, bug reports and feature suggestions are welcome.
-
-Please read `CONTRIBUTING.md` before submitting changes.
-
----
-
-## License
-
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+This project is licensed under the MIT License.

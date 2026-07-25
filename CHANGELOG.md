@@ -6,14 +6,17 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
-- Implemented WorkspaceManager for local problem workspaces.
-- Automatic workspace creation when a problem is opened.
-- Generated workspace includes:
-  - solution.cpp
-  - metadata.json
-  - notes.json
-  - submissions.json
-  - problem.json
+- Introduced React Router for frontend navigation.
+- Added Problem Details page.
+- Made problem cards clickable.
+- Added dedicated `GET /api/problems/:id` frontend API.
+- Integrated frontend with automatic workspace creation.
+- Reorganized project structure into separate frontend and backend applications.
+
+## Changed
+
+- Refactored frontend into page-based architecture.
+- Moved frontend into its own standalone Vite project.
 
 ---
 

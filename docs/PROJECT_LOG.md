@@ -89,3 +89,20 @@ Completed:
 - Template file copying
 
 Verified through the GET /api/problems/:id endpoint.
+
+## 25 July 2026
+
+## Frontend Routing & Workspace Integration
+
+### Completed
+
+- Separated frontend into its own Vite application.
+- Introduced React Router.
+- Created Problem List and Problem Details pages.
+- Added dedicated problem API endpoint on the frontend.
+- Connected Problem Details page with backend.
+- Workspace is now created automatically when opening a problem from the UI.
+
+### Result
+
+The frontend now performs true end-to-end communication with the backend and automatically initializes local workspaces.
