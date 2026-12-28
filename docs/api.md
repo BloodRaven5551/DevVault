@@ -78,3 +78,27 @@ Returns offline-capable analytics combining local workspace submissions and sync
 Body: `{ "handle": "<codeforces_handle>" }`
 
 Fetches user info and up to 1,000 recent submissions from the official Codeforces API (`user.info` + `user.status`), caches them locally in SQLite, and returns the updated analytics snapshot.
+
+## GET /api/queue / POST /api/queue/*
+
+Persistent offline download queue consumed by DevVault Companion:
+- `GET /api/queue` — list queue items and summary counts
+- `POST /api/queue/enqueue` — enqueue by `problemIds`, `savedOnly`, or `filter` (`q`, `provider`, `minRating`, `maxRating`, `limit`)
+- `POST /api/queue/next` — claim next pending item atomically
+- `POST /api/queue/:id/complete` — mark item `done` or `failed`
+- `POST /api/queue/retry-failed` / `POST /api/queue/reset-stuck`
+- `DELETE /api/queue/completed` / `DELETE /api/queue/:id` / `DELETE /api/queue`
+
+## GET /api/sync/status
+
+Returns offline-capable sync state: catalog stats, handle sync timestamp, download queue summary, exact local disk usage (`databaseBytes` + `workspaceBytes`), and reconciled `pendingSubmit` (`Local AC`) vs `verified` (`Verified AC`) submissions.
+
+## POST /api/sync/all
+
+Optional body: `{ "handle": "<codeforces_handle>" }`
+
+Runs a full catalog refresh (Codeforces + AtCoder) and, if a handle is configured, pulls official Codeforces `user.status` verdicts to promote `Local AC` solves to `Verified AC`.
+
+## GET /api/sync/solution/:id
+
+Returns `{ problemId, provider, providerProblemId, submitUrl, language, code }` for the one-click **Copy Code & Open Submit** flow.

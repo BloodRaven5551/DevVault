@@ -188,6 +188,9 @@ export default function ProblemListPage() {
           <Link to="/queue" className="sync-catalog-btn nav-link-pill">
             Queue
           </Link>
+          <Link to="/sync" className="sync-catalog-btn nav-link-pill">
+            Sync
+          </Link>
           <Link to="/analytics" className="analytics-nav-btn">
             Analytics
           </Link>

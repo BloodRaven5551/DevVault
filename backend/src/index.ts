@@ -8,6 +8,7 @@ import bookmarkRoutes from "./api/routes/bookmarkRoutes";
 import workspaceRoutes from "./api/routes/workspaceRoutes";
 import analyticsRoutes from "./api/routes/analyticsRoutes";
 import queueRoutes from "./api/routes/queueRoutes";
+import syncRoutes from "./api/routes/syncRoutes";
 
 import { initializeDatabase } from "./database/init";
 
@@ -51,6 +52,7 @@ async function bootstrap() {
     app.use("/api/workspaces", workspaceRoutes);
     app.use("/api/analytics", analyticsRoutes);
     app.use("/api/queue", queueRoutes);
+    app.use("/api/sync", syncRoutes);
 
     app.get("/api/health", (_req, res) => {
       res.json({
