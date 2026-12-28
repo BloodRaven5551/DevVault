@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
-  getSubmitPayload,
   getSyncStatus,
+  queueSubmitHandoff,
   runSyncAll,
   type SyncStatusSnapshot,
   type SyncSubmissionItem,
@@ -85,10 +85,10 @@ export default function SyncPage() {
 
   async function handleCopyAndSubmit(item: SyncSubmissionItem) {
     try {
-      const payload = await getSubmitPayload(item.id);
-      await navigator.clipboard.writeText(payload.code);
+      const payload = await queueSubmitHandoff(item.id);
+      await navigator.clipboard.writeText(payload.code).catch(() => {});
       setCopiedId(item.id);
-      setTimeout(() => setCopiedId(null), 2500);
+      setTimeout(() => setCopiedId(null), 3000);
       window.open(payload.submitUrl, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(
@@ -247,8 +247,8 @@ export default function SyncPage() {
                     onClick={() => void handleCopyAndSubmit(item)}
                   >
                     {copiedId === item.id
-                      ? "Copied! Paste & Submit"
-                      : "Copy Code & Open Submit ↗"}
+                      ? "Sent! Auto-filling in Chrome..."
+                      : "Send to Submit ↗"}
                   </button>
                 </div>
               </div>

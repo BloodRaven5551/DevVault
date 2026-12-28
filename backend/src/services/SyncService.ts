@@ -304,4 +304,65 @@ export class SyncService {
       code,
     };
   }
+
+  async queueSubmitHandoff(problemId: string): Promise<{
+    problemId: string;
+    provider: string;
+    providerProblemId: string;
+    submitUrl: string;
+    language: string;
+    code: string;
+    createdAt: string;
+  } | null> {
+    const payload = await this.getSolutionForSubmit(problemId);
+    if (!payload) return null;
+
+    const handoff = {
+      ...payload,
+      createdAt: new Date().toISOString(),
+    };
+    await this.analyticsRepository.setSetting(
+      "pending_submit",
+      JSON.stringify(handoff)
+    );
+    return handoff;
+  }
+
+  async getPendingSubmitHandoff(): Promise<{
+    problemId: string;
+    provider: string;
+    providerProblemId: string;
+    submitUrl: string;
+    language: string;
+    code: string;
+    createdAt: string;
+  } | null> {
+    const raw = await this.analyticsRepository.getSetting("pending_submit");
+    if (!raw) return null;
+
+    try {
+      const parsed = JSON.parse(raw) as {
+        problemId: string;
+        provider: string;
+        providerProblemId: string;
+        submitUrl: string;
+        language: string;
+        code: string;
+        createdAt: string;
+      };
+      // Expire stale handoffs after 10 minutes
+      const ageMs = Date.now() - new Date(parsed.createdAt).getTime();
+      if (Number.isNaN(ageMs) || ageMs > 10 * 60 * 1000) {
+        await this.clearPendingSubmitHandoff();
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  async clearPendingSubmitHandoff(): Promise<void> {
+    await this.analyticsRepository.setSetting("pending_submit", "");
+  }
 }

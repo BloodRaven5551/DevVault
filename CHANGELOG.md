@@ -6,6 +6,8 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added `/api/sync/submit-queue` handoff endpoints (`GET`, `POST /:id`, `DELETE`) with 10-minute expiration for zero-copy-paste Companion submit auto-fill.
+- Updated `SyncPage` button to `Send to Submit ↗` (queues handoff for Companion while keeping clipboard copy as fallback).
 - Added Sync Center (`/sync`) and `/api/sync` routes (`GET /status`, `POST /all`, `GET /solution/:id`).
 - Added live local storage reporting (`devvault.db` + `workspace/` sizes) and `Local AC` / `Pending Submit` vs `Verified AC` submission reconciliation.
 - Added one-click `Copy Code & Open Submit` workflow launching the official Codeforces/AtCoder submit page with `solution.cpp` copied to clipboard.

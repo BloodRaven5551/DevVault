@@ -55,7 +55,7 @@ export async function runSyncAll(handle?: string): Promise<{
   });
 }
 
-export async function getSubmitPayload(problemId: string): Promise<{
+export async function queueSubmitHandoff(problemId: string): Promise<{
   problemId: string;
   provider: string;
   providerProblemId: string;
@@ -63,5 +63,7 @@ export async function getSubmitPayload(problemId: string): Promise<{
   language: string;
   code: string;
 }> {
-  return apiFetch(`/api/sync/solution/${encodeURIComponent(problemId)}`);
+  return apiFetch(`/api/sync/submit-queue/${encodeURIComponent(problemId)}`, {
+    method: "POST",
+  });
 }

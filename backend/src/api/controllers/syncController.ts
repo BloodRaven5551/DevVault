@@ -46,3 +46,39 @@ export async function getSubmitPayload(
     res.status(500).json({ error: "Failed to load solution." });
   }
 }
+
+export async function queueSubmitHandoff(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const handoff = await service.queueSubmitHandoff(req.params.id);
+    if (!handoff) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+    res.json(handoff);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to queue submit handoff." });
+  }
+}
+
+export async function getPendingSubmitHandoff(_req: Request, res: Response) {
+  try {
+    const handoff = await service.getPendingSubmitHandoff();
+    res.json({ handoff });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to load pending submit." });
+  }
+}
+
+export async function clearPendingSubmitHandoff(_req: Request, res: Response) {
+  try {
+    await service.clearPendingSubmitHandoff();
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to clear pending submit." });
+  }
+}
