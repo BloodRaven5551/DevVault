@@ -35,6 +35,9 @@ All notable changes to DevVault will be documented here.
 
 ## Changed
 
+- Rewrote `README.md` with full architecture diagram, feature list, supported providers, and Windows/PowerShell setup guide.
+- Updated `TODO.md` to reflect completed Companion, Workspace, Runner, Analytics, and AtCoder milestones.
+- Removed unused `BrowserManager.ts`, `ProblemFetcher.ts`, `playwright` dependency (from `backend/package.json`), and `cheerio` dependencies (from root `package.json`).
 - Removed Playwright browser startup from `backend/src/index.ts`, bound server to `127.0.0.1`, tightened CORS to local/extension origins, and raised JSON body limit to `2mb`.
 - Fixed `initializeDatabase()` to return a real `Promise` and resolve `schema.sql` / workspace templates cleanly in both `src` and `dist` builds.
 - Changed `ProblemService.refreshProblems()` to perform non-destructive metadata upserts instead of deleting all problems and cascading bookmarks.
