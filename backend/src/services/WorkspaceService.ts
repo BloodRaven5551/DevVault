@@ -1,3 +1,8 @@
+import {
+  getLanguageConfig,
+  listLanguagesWithAvailability,
+  type LanguageInfo,
+} from "../config/languages";
 import { ProblemRepository } from "../repositories/ProblemRepository";
 import { WorkspaceManager } from "../workspace/managers/WorkspaceManager";
 import type {
@@ -16,6 +21,8 @@ export interface WorkspacePayload {
   problemId: string;
   code: string;
   language: string;
+  filename: string;
+  monacoLanguage: string;
   metadata: WorkspaceMetadata;
   notes: WorkspaceNotes;
   submissions: SubmissionRecord[];
@@ -49,7 +56,14 @@ export class WorkspaceService {
   private readonly workspaceManager = new WorkspaceManager();
   private readonly codeRunner = new CodeRunnerService();
 
-  async getWorkspace(problemId: string): Promise<WorkspacePayload | null> {
+  async listLanguages(): Promise<LanguageInfo[]> {
+    return listLanguagesWithAvailability();
+  }
+
+  async getWorkspace(
+    problemId: string,
+    requestedLanguage?: string
+  ): Promise<WorkspacePayload | null> {
     const problem = await this.problemRepository.getById(problemId);
     if (!problem) {
       return null;
@@ -57,16 +71,19 @@ export class WorkspaceService {
 
     await this.workspaceManager.ensureWorkspace(problem);
 
-    const [code, metadata, notes, submissions, status] = await Promise.all([
-      this.workspaceManager.loadSolution(problem),
+    const [metadata, notes, submissions, status] = await Promise.all([
       this.workspaceManager.loadMetadata(problem),
       this.workspaceManager.loadNotes(problem),
       this.workspaceManager.loadSubmissions(problem),
       this.workspaceManager.getStatus(problem),
     ]);
 
+    const config = getLanguageConfig(requestedLanguage || metadata.language);
+    const code = await this.workspaceManager.loadSolution(problem, config.id);
+
     const updatedMetadata: WorkspaceMetadata = {
       ...metadata,
+      language: config.id,
       lastOpened: new Date().toISOString(),
     };
     await this.workspaceManager.saveMetadata(problem, updatedMetadata);
@@ -74,7 +91,9 @@ export class WorkspaceService {
     return {
       problemId: problem.id,
       code,
-      language: updatedMetadata.language,
+      language: config.id,
+      filename: config.filename,
+      monacoLanguage: config.monacoLanguage,
       metadata: updatedMetadata,
       notes,
       submissions,
@@ -111,6 +130,7 @@ export class WorkspaceService {
     problemId: string,
     options: {
       code?: string;
+      language?: string;
       mode: "samples" | "custom";
       customInput?: string;
       timeoutMs?: number;
@@ -121,8 +141,11 @@ export class WorkspaceService {
       return null;
     }
 
+    const metadata = await this.workspaceManager.loadMetadata(problem);
+    const config = getLanguageConfig(options.language || metadata.language);
+
     if (typeof options.code === "string") {
-      await this.workspaceManager.saveSolution(problem, options.code, "cpp");
+      await this.workspaceManager.saveSolution(problem, options.code, config.id);
     } else {
       await this.workspaceManager.ensureWorkspace(problem);
     }
@@ -144,8 +167,12 @@ export class WorkspaceService {
       };
     }
 
-    const solutionPath = this.workspaceManager.getSolutionPath(problem);
-    const runResult = await this.codeRunner.runCpp(
+    const solutionPath = this.workspaceManager.getSolutionPath(
+      problem,
+      config.id
+    );
+    const runResult = await this.codeRunner.run(
+      config.id,
       solutionPath,
       testCases,
       options.timeoutMs
@@ -166,7 +193,7 @@ export class WorkspaceService {
       const submission: SubmissionRecord = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         timestamp: new Date().toISOString(),
-        language: "cpp",
+        language: config.id,
         verdict: summarizeVerdict(runResult),
         passedCount,
         totalCount: testCases.length,

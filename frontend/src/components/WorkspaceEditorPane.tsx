@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 
 import {
+  getLanguages,
   getWorkspace,
   runSolution,
   saveNotes,
   saveSolution,
+  type LanguageInfo,
   type RunCodeResponse,
   type SubmissionRecord,
   type SubmissionVerdict,
@@ -55,6 +57,10 @@ export function WorkspaceEditorPane({
   sampleCount,
   onStatusChange,
 }: WorkspaceEditorPaneProps) {
+  const [languages, setLanguages] = useState<LanguageInfo[]>([]);
+  const [language, setLanguage] = useState("cpp");
+  const [filename, setFilename] = useState("solution.cpp");
+  const [monacoLanguage, setMonacoLanguage] = useState("cpp");
   const [code, setCode] = useState("");
   const [notesText, setNotesText] = useState("");
   const [insights, setInsights] = useState<string[]>([]);
@@ -72,11 +78,19 @@ export function WorkspaceEditorPane({
 
   const codeRef = useRef(code);
   codeRef.current = code;
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const insightsRef = useRef(insights);
   insightsRef.current = insights;
   const loadedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    void getLanguages()
+      .then((list) => setLanguages(list))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setActiveTab(sampleCount > 0 ? "samples" : "custom");
@@ -94,6 +108,9 @@ export function WorkspaceEditorPane({
         const workspace = await getWorkspace(problemId);
         if (!active) return;
         setCode(workspace.code);
+        setLanguage(workspace.language);
+        setFilename(workspace.filename);
+        setMonacoLanguage(workspace.monacoLanguage);
         setNotesText(workspace.notes?.user ?? "");
         setInsights(workspace.notes?.insights ?? []);
         setSubmissions(workspace.submissions ?? []);
@@ -121,11 +138,11 @@ export function WorkspaceEditorPane({
   }, [problemId, onStatusChange]);
 
   const persistCode = useCallback(
-    async (value: string) => {
+    async (value: string, lang: string) => {
       if (!loadedRef.current) return;
       setSaveState("saving");
       try {
-        await saveSolution(problemId, value, "cpp");
+        await saveSolution(problemId, value, lang);
         setSaveState("saved");
         setSaveError("");
       } catch (err) {
@@ -152,6 +169,35 @@ export function WorkspaceEditorPane({
     [problemId]
   );
 
+  async function handleLanguageChange(nextLanguage: string) {
+    if (nextLanguage === language) return;
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+    if (loadedRef.current) {
+      await persistCode(codeRef.current, languageRef.current);
+    }
+
+    setSaveState("loading");
+    setRunResult(null);
+    setRunError("");
+    try {
+      const workspace = await getWorkspace(problemId, nextLanguage);
+      setLanguage(workspace.language);
+      setFilename(workspace.filename);
+      setMonacoLanguage(workspace.monacoLanguage);
+      setCode(workspace.code);
+      setSaveState("saved");
+      setSaveError("");
+    } catch (err) {
+      setSaveState("error");
+      setSaveError(
+        err instanceof Error ? err.message : "Failed to switch language."
+      );
+    }
+  }
+
   function handleCodeChange(nextValue: string | undefined) {
     const value = nextValue ?? "";
     setCode(value);
@@ -159,9 +205,15 @@ export function WorkspaceEditorPane({
 
     setSaveState("unsaved");
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const currentLang = languageRef.current;
     saveTimerRef.current = setTimeout(() => {
-      void persistCode(value);
+      void persistCode(value, currentLang);
     }, 900);
+  }
+
+  async function handleManualSave() {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    await persistCode(codeRef.current, languageRef.current);
   }
 
   function handleNotesChange(value: string) {
@@ -175,11 +227,6 @@ export function WorkspaceEditorPane({
     }, 700);
   }
 
-  async function handleManualSave() {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    await persistCode(codeRef.current);
-  }
-
   async function handleRun(mode: "samples" | "custom") {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     setActiveTab(mode);
@@ -190,6 +237,7 @@ export function WorkspaceEditorPane({
     try {
       const result = await runSolution(problemId, {
         code: codeRef.current,
+        language: languageRef.current,
         mode,
         customInput: mode === "custom" ? customInput : undefined,
       });
@@ -213,6 +261,10 @@ export function WorkspaceEditorPane({
     }
   }
 
+  const installedLanguages = languages.filter((l) => l.installed);
+  const missingLanguages = languages.filter((l) => !l.installed);
+  const activeLangInfo = languages.find((l) => l.id === language);
+
   const passedCount =
     runResult?.results.filter((r) => r.verdict === "AC").length ?? 0;
   const runTargetMode: "samples" | "custom" =
@@ -222,8 +274,33 @@ export function WorkspaceEditorPane({
     <aside className="editor-pane">
       <div className="editor-toolbar">
         <div className="editor-file-info">
-          <span className="file-badge">solution.cpp</span>
-          <span className="lang-pill">C++20</span>
+          <span className="file-badge">{filename}</span>
+          <select
+            className="lang-select"
+            value={language}
+            onChange={(e) => void handleLanguageChange(e.target.value)}
+            disabled={saveState === "loading"}
+          >
+            {languages.length === 0 && <option value="cpp">C++20</option>}
+            {installedLanguages.length > 0 && (
+              <optgroup label="Installed (ready to run)">
+                {installedLanguages.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.label}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {missingLanguages.length > 0 && (
+              <optgroup label="Other CP Languages (not installed)">
+                {missingLanguages.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.label} (missing)
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
           <span className={`save-status save-${saveState}`}>
             {saveState === "loading" && "Loading..."}
             {saveState === "saved" && "Saved"}
@@ -257,12 +334,19 @@ export function WorkspaceEditorPane({
         </div>
       </div>
 
+      {activeLangInfo && !activeLangInfo.installed && (
+        <div className="inline-warn">
+          {activeLangInfo.label} runtime is not installed locally.{" "}
+          {activeLangInfo.installHint}
+        </div>
+      )}
+
       {saveError && <div className="inline-error">{saveError}</div>}
 
       <div className="monaco-wrapper">
         <Editor
           height="100%"
-          defaultLanguage="cpp"
+          language={monacoLanguage}
           theme="vs-dark"
           value={code}
           onChange={handleCodeChange}
@@ -388,15 +472,15 @@ export function WorkspaceEditorPane({
                 <p className="runner-hint">
                   {activeTab === "samples"
                     ? sampleCount > 0
-                      ? "Click Run Samples to compile with g++ (-std=c++20) and test all imported examples locally."
+                      ? `Click Run Samples to run ${filename} against all imported examples locally.`
                       : "No imported examples yet. Switch to Custom Input or import the problem from Companion."
-                    : "Enter stdin above and click Run Custom to execute locally."}
+                    : `Enter stdin above and click Run Custom to execute ${filename} locally.`}
                 </p>
               )}
 
               {runResult?.status === "COMPILER_NOT_FOUND" && (
                 <div className="compile-error-box">
-                  <strong>Compiler not found:</strong> {runResult.compileError}
+                  <strong>Runtime not found:</strong> {runResult.compileError}
                 </div>
               )}
 

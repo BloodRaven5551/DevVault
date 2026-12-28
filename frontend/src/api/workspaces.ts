@@ -3,6 +3,15 @@ import { apiFetch } from "./client";
 export type TestVerdict = "AC" | "WA" | "TLE" | "RE" | "DONE";
 export type SubmissionVerdict = "AC" | "WA" | "TLE" | "RE" | "CE";
 
+export interface LanguageInfo {
+  id: string;
+  label: string;
+  monacoLanguage: string;
+  filename: string;
+  installed: boolean;
+  installHint: string;
+}
+
 export interface WorkspaceMetadata {
   createdAt: string;
   lastOpened: string;
@@ -37,6 +46,8 @@ export interface WorkspacePayload {
   problemId: string;
   code: string;
   language: string;
+  filename: string;
+  monacoLanguage: string;
   metadata: WorkspaceMetadata;
   notes: WorkspaceNotes;
   submissions: SubmissionRecord[];
@@ -61,9 +72,17 @@ export interface RunCodeResponse {
   submissions?: SubmissionRecord[];
 }
 
-export async function getWorkspace(problemId: string): Promise<WorkspacePayload> {
+export async function getLanguages(): Promise<LanguageInfo[]> {
+  return apiFetch<LanguageInfo[]>("/api/workspaces/languages");
+}
+
+export async function getWorkspace(
+  problemId: string,
+  language?: string
+): Promise<WorkspacePayload> {
+  const qs = language ? `?language=${encodeURIComponent(language)}` : "";
   return apiFetch<WorkspacePayload>(
-    `/api/workspaces/${encodeURIComponent(problemId)}`
+    `/api/workspaces/${encodeURIComponent(problemId)}${qs}`
   );
 }
 
@@ -92,6 +111,7 @@ export async function runSolution(
   problemId: string,
   payload: {
     code: string;
+    language: string;
     mode: "samples" | "custom";
     customInput?: string;
   }

@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 
+import { getLanguageConfig } from "../../config/languages";
 import { Problem } from "../../types/Problem";
 import { FileManager } from "../utils/FileManager";
 import { WorkspaceMetadata } from "../types/WorkspaceMetadata";
@@ -46,8 +47,9 @@ export class WorkspaceManager {
         );
     }
 
-    public getSolutionPath(problem: Problem): string {
-        return path.join(this.getWorkspacePath(problem), SOLUTION_FILE);
+    public getSolutionPath(problem: Problem, languageId?: string): string {
+        const config = getLanguageConfig(languageId);
+        return path.join(this.getWorkspacePath(problem), config.filename);
     }
 
     public async workspaceExists(problem: Problem): Promise<boolean> {
@@ -128,9 +130,14 @@ export class WorkspaceManager {
         await this.createProblemSnapshot(problem, workspaceDirectory);
     }
 
-    public async loadSolution(problem: Problem): Promise<string> {
+    public async loadSolution(problem: Problem, languageId?: string): Promise<string> {
         await this.ensureWorkspace(problem);
-        return this.fileManager.readFile(this.getSolutionPath(problem));
+        const config = getLanguageConfig(languageId);
+        const filePath = this.getSolutionPath(problem, config.id);
+        if (!(await this.fileManager.exists(filePath))) {
+            await this.fileManager.writeFile(filePath, config.starterCode);
+        }
+        return this.fileManager.readFile(filePath);
     }
 
     public async saveSolution(
@@ -139,13 +146,17 @@ export class WorkspaceManager {
         language?: string
     ): Promise<WorkspaceMetadata> {
         await this.ensureWorkspace(problem);
-        await this.fileManager.writeFile(this.getSolutionPath(problem), code);
+        const config = getLanguageConfig(language);
+        await this.fileManager.writeFile(
+            this.getSolutionPath(problem, config.id),
+            code
+        );
 
         const metadata = await this.loadMetadata(problem);
         const updated: WorkspaceMetadata = {
             ...metadata,
             lastEdited: new Date().toISOString(),
-            language: language || metadata.language,
+            language: config.id,
         };
         await this.saveMetadata(problem, updated);
         return updated;

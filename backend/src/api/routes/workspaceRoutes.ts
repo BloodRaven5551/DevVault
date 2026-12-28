@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  getLanguages,
   getWorkspace,
   saveSolution,
   saveNotes,
@@ -8,6 +9,7 @@ import {
 
 const router = Router();
 
+router.get("/languages", getLanguages);
 router.get("/:id", getWorkspace);
 router.put("/:id/solution", saveSolution);
 router.put("/:id/notes", saveNotes);

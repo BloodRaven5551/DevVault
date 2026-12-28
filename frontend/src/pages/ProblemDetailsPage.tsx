@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import { addBookmark, removeBookmark } from "../api/bookmarks";
+import {
+  addProblemsToCollection,
+  getCollections,
+  type CollectionSummary,
+} from "../api/collections";
 import type { WorkspaceStatus } from "../api/workspaces";
 import { ProblemMarkdown } from "../components/ProblemMarkdown";
 import { WorkspaceEditorPane } from "../components/WorkspaceEditorPane";
@@ -51,10 +56,18 @@ export default function ProblemDetailsPage() {
   const [error, setError] = useState("");
   const [bookmarked, setBookmarked] = useState(false);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [collections, setCollections] = useState<CollectionSummary[]>([]);
+  const [packAddedMsg, setPackAddedMsg] = useState("");
   const [status, setStatus] = useState<WorkspaceStatus>({
     solved: false,
     attempted: false,
   });
+
+  useEffect(() => {
+    void getCollections()
+      .then((list) => setCollections(list))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     async function loadProblem() {
@@ -141,6 +154,35 @@ export default function ProblemDetailsPage() {
           <span className="workspace-topbar-title">{problem.title}</span>
         </div>
         <div className="topbar-actions">
+          {collections.length > 0 && (
+            <select
+              className="pack-add-select"
+              defaultValue=""
+              onChange={async (e) => {
+                const packId = Number(e.target.value);
+                e.target.value = "";
+                if (!packId) return;
+                try {
+                  await addProblemsToCollection(packId, [problem.id]);
+                  const pack = collections.find((c) => c.id === packId);
+                  setPackAddedMsg(`Added to ${pack?.name ?? "pack"}`);
+                  setTimeout(() => setPackAddedMsg(""), 2000);
+                } catch {
+                  setPackAddedMsg("Failed to add");
+                  setTimeout(() => setPackAddedMsg(""), 2000);
+                }
+              }}
+            >
+              <option value="">
+                {packAddedMsg || "+ Pack"}
+              </option>
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             className={`bookmark-btn ${bookmarked ? "active" : ""}`}

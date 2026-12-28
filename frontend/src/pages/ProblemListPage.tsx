@@ -185,6 +185,9 @@ export default function ProblemListPage() {
           >
             {queueing ? "Queueing..." : "Queue 20"}
           </button>
+          <Link to="/packs" className="sync-catalog-btn nav-link-pill">
+            Packs
+          </Link>
           <Link to="/queue" className="sync-catalog-btn nav-link-pill">
             Queue
           </Link>

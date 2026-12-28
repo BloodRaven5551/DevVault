@@ -2,6 +2,7 @@ import { execFile, spawn } from "child_process";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
+import { getLanguageConfig } from "../config/languages";
 
 export type TestVerdict = "AC" | "WA" | "TLE" | "RE" | "DONE";
 
@@ -39,16 +40,16 @@ function normalizeOutput(text: string): string {
     .trimEnd();
 }
 
-function compileCpp(
-  sourcePath: string,
-  binaryPath: string
+function runCompile(
+  command: string,
+  args: string[]
 ): Promise<{ ok: boolean; error?: string; notFound?: boolean }> {
   return new Promise((resolve) => {
     execFile(
-      "g++",
-      ["-std=c++20", "-O2", "-pipe", sourcePath, "-o", binaryPath],
-      { timeout: 20000, maxBuffer: MAX_OUTPUT_BYTES },
-      (error, _stdout, stderr) => {
+      command,
+      args,
+      { timeout: 30000, maxBuffer: MAX_OUTPUT_BYTES },
+      (error, stdout, stderr) => {
         if (!error) {
           resolve({ ok: true });
           return;
@@ -59,22 +60,23 @@ function compileCpp(
           resolve({
             ok: false,
             notFound: true,
-            error: "g++ compiler not found in PATH.",
+            error: `Compiler '${command}' not found in PATH.`,
           });
           return;
         }
 
         resolve({
           ok: false,
-          error: (stderr || error.message || "Compilation failed.").trim(),
+          error: (stderr || stdout || error.message || "Compilation failed.").trim(),
         });
       }
     );
   });
 }
 
-function executeBinary(
-  binaryPath: string,
+function executeCommand(
+  command: string,
+  args: string[],
   input: string,
   timeoutMs: number
 ): Promise<{
@@ -83,15 +85,17 @@ function executeBinary(
   timeMs: number;
   timedOut: boolean;
   exitCode: number | null;
+  notFound: boolean;
 }> {
   return new Promise((resolve) => {
     const start = process.hrtime.bigint();
-    const child = spawn(binaryPath, [], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
 
     let stdout = "";
     let stderr = "";
     let outputBytes = 0;
     let timedOut = false;
+    let notFound = false;
     let settled = false;
 
     const finish = (exitCode: number | null) => {
@@ -100,7 +104,7 @@ function executeBinary(
       clearTimeout(timer);
       const elapsedNs = process.hrtime.bigint() - start;
       const timeMs = Math.round(Number(elapsedNs) / 1e6);
-      resolve({ stdout, stderr, timeMs, timedOut, exitCode });
+      resolve({ stdout, stderr, timeMs, timedOut, exitCode, notFound });
     };
 
     const timer = setTimeout(() => {
@@ -126,7 +130,13 @@ function executeBinary(
     });
 
     child.on("error", (err) => {
-      stderr += err.message;
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") {
+        notFound = true;
+        stderr = `Runtime '${command}' not found in PATH.`;
+      } else {
+        stderr += err.message;
+      }
       finish(1);
     });
 
@@ -135,7 +145,7 @@ function executeBinary(
     });
 
     child.stdin.on("error", () => {
-      // Process exited before reading all input
+      // Process exited before consuming stdin
     });
 
     if (input) {
@@ -146,38 +156,56 @@ function executeBinary(
 }
 
 export class CodeRunnerService {
-  async runCpp(
+  async run(
+    languageId: string,
     sourcePath: string,
     testCases: TestCaseInput[],
     requestedTimeoutMs?: number
   ): Promise<RunCodeResponse> {
+    const config = getLanguageConfig(languageId);
     const timeoutMs = Math.min(
       Math.max(requestedTimeoutMs ?? DEFAULT_TIMEOUT_MS, 500),
       MAX_TIMEOUT_MS
     );
 
-    const exeExt = process.platform === "win32" ? ".exe" : "";
-    const binaryName = `devvault-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}${exeExt}`;
-    const binaryPath = path.join(os.tmpdir(), binaryName);
-
-    const compileResult = await compileCpp(sourcePath, binaryPath);
-
-    if (!compileResult.ok) {
-      return {
-        status: compileResult.notFound ? "COMPILER_NOT_FOUND" : "CE",
-        compileError: compileResult.error,
-        results: [],
-      };
-    }
-
-    const results: TestCaseResult[] = [];
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devvault-run-"));
+    let binaryPath: string | null = null;
 
     try {
+      if (config.compile) {
+        const spec = config.compile(sourcePath, tempDir);
+        const compileResult = await runCompile(spec.command, spec.args);
+        if (!compileResult.ok) {
+          return {
+            status: compileResult.notFound ? "COMPILER_NOT_FOUND" : "CE",
+            compileError: compileResult.notFound
+              ? `${compileResult.error} ${config.installHint}`
+              : compileResult.error,
+            results: [],
+          };
+        }
+        binaryPath = spec.binaryPath;
+      }
+
+      const runSpec = config.run(sourcePath, binaryPath, tempDir);
+      const results: TestCaseResult[] = [];
+
       for (let i = 0; i < testCases.length; i++) {
         const testCase = testCases[i];
-        const exec = await executeBinary(binaryPath, testCase.input, timeoutMs);
+        const exec = await executeCommand(
+          runSpec.command,
+          runSpec.args,
+          testCase.input,
+          timeoutMs
+        );
+
+        if (exec.notFound) {
+          return {
+            status: "COMPILER_NOT_FOUND",
+            compileError: `${exec.stderr} ${config.installHint}`,
+            results: [],
+          };
+        }
 
         let verdict: TestVerdict;
         if (exec.timedOut) {
@@ -203,13 +231,13 @@ export class CodeRunnerService {
           verdict,
         });
       }
-    } finally {
-      await fs.rm(binaryPath, { force: true }).catch(() => {});
-    }
 
-    return {
-      status: "OK",
-      results,
-    };
+      return {
+        status: "OK",
+        results,
+      };
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    }
   }
 }

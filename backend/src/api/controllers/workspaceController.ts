@@ -3,12 +3,23 @@ import { WorkspaceService } from "../../services/WorkspaceService";
 
 const service = new WorkspaceService();
 
+export async function getLanguages(_req: Request, res: Response) {
+  try {
+    res.json(await service.listLanguages());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to list languages." });
+  }
+}
+
 export async function getWorkspace(
   req: Request<{ id: string }>,
   res: Response
 ) {
   try {
-    const workspace = await service.getWorkspace(req.params.id);
+    const language =
+      typeof req.query.language === "string" ? req.query.language : undefined;
+    const workspace = await service.getWorkspace(req.params.id, language);
 
     if (!workspace) {
       return res.status(404).json({ error: "Problem not found." });
@@ -65,7 +76,8 @@ export async function saveNotes(
 
     if (
       insights !== undefined &&
-      (!Array.isArray(insights) || insights.some((item) => typeof item !== "string"))
+      (!Array.isArray(insights) ||
+        insights.some((item) => typeof item !== "string"))
     ) {
       return res.status(400).json({ error: "Invalid 'insights' array." });
     }
@@ -94,7 +106,7 @@ export async function runSolution(
   res: Response
 ) {
   try {
-    const { code, mode, customInput, timeoutMs } = req.body ?? {};
+    const { code, language, mode, customInput, timeoutMs } = req.body ?? {};
 
     if (mode !== "samples" && mode !== "custom") {
       return res
@@ -104,6 +116,10 @@ export async function runSolution(
 
     if (code !== undefined && typeof code !== "string") {
       return res.status(400).json({ error: "Invalid 'code'." });
+    }
+
+    if (language !== undefined && typeof language !== "string") {
+      return res.status(400).json({ error: "Invalid 'language'." });
     }
 
     if (customInput !== undefined && typeof customInput !== "string") {
@@ -116,6 +132,7 @@ export async function runSolution(
 
     const result = await service.runSolution(req.params.id, {
       code,
+      language,
       mode,
       customInput,
       timeoutMs,

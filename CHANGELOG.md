@@ -6,6 +6,9 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added 16-language registry (`backend/src/config/languages.ts`) supporting C++20, C17, Python 3, PyPy 3, JavaScript (Node), TypeScript (Node), Java, Kotlin, Rust, Go, C#, Ruby, PHP, Perl, Dart, and Haskell with live runtime detection (`GET /api/workspaces/languages`).
+- Generalized `CodeRunnerService` and `WorkspaceManager` so every language stores its own file (`solution.cpp`, `solution.py`, `Main.java`, etc.) and compiles/runs safely in an isolated temp dir.
+- Added Study Packs / Collections (`collections` + `collection_items` SQLite tables, `/api/collections`, `/packs` page, `+ Pack` dropdown on `ProblemDetailsPage`, and one-click `Queue Missing`).
 - Added `/api/sync/submit-queue` handoff endpoints (`GET`, `POST /:id`, `DELETE`) with 10-minute expiration for zero-copy-paste Companion submit auto-fill.
 - Updated `SyncPage` button to `Send to Submit ↗` (queues handoff for Companion while keeping clipboard copy as fallback).
 - Added Sync Center (`/sync`) and `/api/sync` routes (`GET /status`, `POST /all`, `GET /solution/:id`).
