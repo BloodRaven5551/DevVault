@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (window.location.port === "5173" ? "http://127.0.0.1:3000" : "");
 
 export async function apiFetch<T>(
   endpoint: string,

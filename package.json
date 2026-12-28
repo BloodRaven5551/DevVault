@@ -1,1 +1,8 @@
-{}
+{
+  "name": "devvault",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "npm --prefix backend run start"
+  }
+}

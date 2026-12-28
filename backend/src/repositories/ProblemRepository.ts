@@ -2,16 +2,55 @@ import type { Problem } from "../types/Problem";
 import * as sqlite from "../database/sqlite";
 import { mapProblemRow } from "./problemRowMapper";
 
+export interface CatalogQuery {
+  q?: string;
+  provider?: string;
+  minRating?: number;
+  maxRating?: number;
+  offlineOnly?: boolean;
+  savedOnly?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface CatalogStats {
+  totalProblems: number;
+  offlineCount: number;
+  bookmarkedCount: number;
+  providers: string[];
+}
+
+export interface CatalogDbResult {
+  items: Problem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: CatalogStats;
+}
+
 export class ProblemRepository {
   async getAll(): Promise<Problem[]> {
     const rows = await sqlite.all<any>(
       `
       SELECT *
       FROM problems
-      ORDER BY rating ASC
+      ORDER BY
+        CASE WHEN rating IS NULL THEN 1 ELSE 0 END,
+        rating ASC
       `
     );
 
+    return rows.map((row) => mapProblemRow(row));
+  }
+
+  async getByIds(ids: string[]): Promise<Problem[]> {
+    if (ids.length === 0) return [];
+    const placeholders = ids.map(() => "?").join(", ");
+    const rows = await sqlite.all<any>(
+      `SELECT * FROM problems WHERE id IN (${placeholders})`,
+      ids
+    );
     return rows.map((row) => mapProblemRow(row));
   }
 
@@ -43,6 +82,108 @@ export class ProblemRepository {
     );
 
     return row ? mapProblemRow(row) : null;
+  }
+
+  async getStats(): Promise<CatalogStats> {
+    const [totals, providerRows] = await Promise.all([
+      sqlite.get<{
+        totalProblems: number;
+        offlineCount: number;
+        bookmarkedCount: number;
+      }>(
+        `
+        SELECT
+          (SELECT COUNT(*) FROM problems) AS totalProblems,
+          (SELECT COUNT(*) FROM problems WHERE statement IS NOT NULL AND TRIM(statement) != '') AS offlineCount,
+          (SELECT COUNT(*) FROM bookmarks) AS bookmarkedCount
+        `
+      ),
+      sqlite.all<{ provider: string }>(
+        `SELECT DISTINCT LOWER(provider) AS provider FROM problems ORDER BY provider ASC`
+      ),
+    ]);
+
+    return {
+      totalProblems: totals?.totalProblems ?? 0,
+      offlineCount: totals?.offlineCount ?? 0,
+      bookmarkedCount: totals?.bookmarkedCount ?? 0,
+      providers: providerRows.map((r) => r.provider),
+    };
+  }
+
+  async getCatalog(query: CatalogQuery): Promise<CatalogDbResult> {
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    const limit = Math.min(200, Math.max(1, Math.floor(query.limit ?? 40)));
+    const offset = (page - 1) * limit;
+
+    const where: string[] = [];
+    const params: unknown[] = [];
+
+    if (query.q && query.q.trim()) {
+      const like = `%${query.q.trim()}%`;
+      where.push("(p.title LIKE ? OR p.tags LIKE ? OR p.provider_problem_id LIKE ?)");
+      params.push(like, like, like);
+    }
+
+    if (query.provider && query.provider.trim() && query.provider !== "all") {
+      where.push("LOWER(p.provider) = LOWER(?)");
+      params.push(query.provider.trim());
+    }
+
+    if (query.minRating !== undefined && Number.isFinite(query.minRating)) {
+      where.push("p.rating IS NOT NULL AND p.rating >= ?");
+      params.push(query.minRating);
+    }
+
+    if (query.maxRating !== undefined && Number.isFinite(query.maxRating)) {
+      where.push("p.rating IS NOT NULL AND p.rating <= ?");
+      params.push(query.maxRating);
+    }
+
+    if (query.offlineOnly) {
+      where.push("p.statement IS NOT NULL AND TRIM(p.statement) != ''");
+    }
+
+    if (query.savedOnly) {
+      where.push(
+        "EXISTS (SELECT 1 FROM bookmarks b WHERE b.problem_id = p.id)"
+      );
+    }
+
+    const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+
+    const [countRow, rows, stats] = await Promise.all([
+      sqlite.get<{ total: number }>(
+        `SELECT COUNT(*) AS total FROM problems p ${whereClause}`,
+        params
+      ),
+      sqlite.all<any>(
+        `
+        SELECT p.*
+        FROM problems p
+        ${whereClause}
+        ORDER BY
+          CASE WHEN p.statement IS NOT NULL AND TRIM(p.statement) != '' THEN 0 ELSE 1 END,
+          CASE WHEN p.rating IS NULL THEN 1 ELSE 0 END,
+          p.rating ASC,
+          p.provider_problem_id ASC
+        LIMIT ? OFFSET ?
+        `,
+        [...params, limit, offset]
+      ),
+      this.getStats(),
+    ]);
+
+    const total = countRow?.total ?? 0;
+
+    return {
+      items: rows.map((row) => mapProblemRow(row)),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      stats,
+    };
   }
 
   async upsertProblem(problem: Problem): Promise<void> {
@@ -188,19 +329,12 @@ export class ProblemRepository {
   }
 
   async clear(): Promise<void> {
-    await sqlite.run(
-      `
-      DELETE FROM problems
-      `
-    );
+    await sqlite.run(`DELETE FROM problems`);
   }
 
   async count(): Promise<number> {
     const row = await sqlite.get<{ count: number }>(
-      `
-      SELECT COUNT(*) AS count
-      FROM problems
-      `
+      `SELECT COUNT(*) AS count FROM problems`
     );
 
     return row?.count ?? 0;
@@ -219,7 +353,11 @@ export class ProblemRepository {
         title LIKE ?
         OR tags LIKE ?
         OR provider_problem_id LIKE ?
-      ORDER BY rating ASC
+      ORDER BY
+        CASE WHEN statement IS NOT NULL AND TRIM(statement) != '' THEN 0 ELSE 1 END,
+        CASE WHEN rating IS NULL THEN 1 ELSE 0 END,
+        rating ASC
+      LIMIT 100
       `,
       [`%${query}%`, `%${query}%`, `%${query}%`]
     );

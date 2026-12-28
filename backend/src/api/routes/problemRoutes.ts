@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  getCatalog,
   getProblems,
   getProblem,
   importProblem,
@@ -10,6 +11,8 @@ import {
 const router = Router();
 
 router.get("/", getProblems);
+
+router.get("/catalog", getCatalog);
 
 router.get("/search", searchProblems);
 

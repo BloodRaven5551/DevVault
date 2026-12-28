@@ -1,6 +1,10 @@
 import { ProviderManager } from "../providers/ProviderManager";
 import { BookmarkRepository } from "../repositories/BookmarkRepository";
-import { ProblemRepository } from "../repositories/ProblemRepository";
+import {
+  ProblemRepository,
+  type CatalogQuery,
+  type CatalogStats,
+} from "../repositories/ProblemRepository";
 import type {
   Difficulty,
   ImportProblemInput,
@@ -24,18 +28,39 @@ function mapRatingToDifficulty(rating?: number): Difficulty {
   return "Hard";
 }
 
+export interface CatalogResponse {
+  items: Problem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: CatalogStats & {
+    solvedCount: number;
+  };
+}
+
 export class ProblemService {
   private readonly providerManager = new ProviderManager();
   private readonly repository = new ProblemRepository();
   private readonly bookmarkRepository = new BookmarkRepository();
   private readonly workspaceManager = new WorkspaceManager();
 
-  private async enrichProblems(problems: Problem[]): Promise<Problem[]> {
-    const bookmarkedIds = await this.bookmarkRepository.getAllIds();
+  private async enrichProblems(
+    problems: Problem[],
+    existingWorkspaceKeys?: Set<string>
+  ): Promise<Problem[]> {
+    const [bookmarkedIds, workspaceKeys] = await Promise.all([
+      this.bookmarkRepository.getAllIds(),
+      existingWorkspaceKeys ?? this.workspaceManager.listExistingWorkspaceKeys(),
+    ]);
 
     return Promise.all(
       problems.map(async (problem) => {
-        const status = await this.workspaceManager.getStatus(problem);
+        const key = `${problem.provider.toLowerCase()}:${problem.providerProblemId}`;
+        const status = workspaceKeys.has(key)
+          ? await this.workspaceManager.getStatus(problem)
+          : { solved: false, attempted: false };
+
         return {
           ...problem,
           bookmarked: bookmarkedIds.has(problem.id),
@@ -46,34 +71,84 @@ export class ProblemService {
     );
   }
 
-  private async fetchAllProviderProblems(): Promise<Problem[]> {
-    const providers = this.providerManager.getProviders();
+  private async getLocalSolvedCount(workspaceKeys: Set<string>): Promise<number> {
+    let count = 0;
+    for (const key of workspaceKeys) {
+      const separator = key.indexOf(":");
+      if (separator === -1) continue;
+      const provider = key.slice(0, separator);
+      const providerProblemId = key.slice(separator + 1);
+      const status = await this.workspaceManager.getStatus({
+        provider,
+        providerProblemId,
+      } as Problem);
+      if (status.solved) count += 1;
+    }
+    return count;
+  }
 
-    const allProblems: Problem[] = [];
+  private async fetchAllProviderProblems(): Promise<{
+    problems: Problem[];
+    syncedProviders: string[];
+    failedProviders: Array<{ provider: string; error: string }>;
+  }> {
+    const providers = this.providerManager.getProviders();
+    const problems: Problem[] = [];
+    const syncedProviders: string[] = [];
+    const failedProviders: Array<{ provider: string; error: string }> = [];
 
     for (const provider of providers) {
-      const problems = await provider.getProblems();
-      allProblems.push(...problems);
+      try {
+        const list = await provider.getProblems();
+        problems.push(...list);
+        syncedProviders.push(provider.name);
+        console.log(`Fetched ${list.length} problems from ${provider.name}.`);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : String(error);
+        console.warn(`Failed to fetch from ${provider.name}: ${message}`);
+        failedProviders.push({ provider: provider.name, error: message });
+      }
     }
 
-    return allProblems;
+    return { problems, syncedProviders, failedProviders };
   }
 
   async getProblems(): Promise<Problem[]> {
     if (await this.repository.exists()) {
-      console.log("Returning problems from SQLite.");
-      return this.enrichProblems(await this.repository.getAll());
+      const result = await this.repository.getCatalog({ page: 1, limit: 100 });
+      return this.enrichProblems(result.items);
     }
 
-    console.log("Fetching problems from providers...");
+    const { problems } = await this.fetchAllProviderProblems();
+    if (problems.length > 0) {
+      await this.repository.upsertMetadataAll(problems);
+    }
 
-    const allProblems = await this.fetchAllProviderProblems();
+    const result = await this.repository.getCatalog({ page: 1, limit: 100 });
+    return this.enrichProblems(result.items);
+  }
 
-    await this.repository.upsertMetadataAll(allProblems);
+  async getCatalog(query: CatalogQuery): Promise<CatalogResponse> {
+    const workspaceKeys = await this.workspaceManager.listExistingWorkspaceKeys();
+    const [result, solvedCount] = await Promise.all([
+      this.repository.getCatalog(query),
+      this.getLocalSolvedCount(workspaceKeys),
+    ]);
 
-    console.log(`Cached ${allProblems.length} problems.`);
+    const items = await this.enrichProblems(result.items, workspaceKeys);
 
-    return this.enrichProblems(await this.repository.getAll());
+    return {
+      items,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+      stats: {
+        ...result.stats,
+        solvedCount,
+      },
+    };
   }
 
   async getProblem(id: string): Promise<Problem | null> {
@@ -104,14 +179,29 @@ export class ProblemService {
     return this.enrichProblems(await this.repository.search(query));
   }
 
-  async refreshProblems(): Promise<void> {
-    console.log("Refreshing problem cache...");
+  async refreshProblems(): Promise<{
+    syncedCount: number;
+    syncedProviders: string[];
+    failedProviders: Array<{ provider: string; error: string }>;
+  }> {
+    console.log("Refreshing full problem catalog...");
 
-    const allProblems = await this.fetchAllProviderProblems();
+    const { problems, syncedProviders, failedProviders } =
+      await this.fetchAllProviderProblems();
 
-    await this.repository.upsertMetadataAll(allProblems);
+    if (problems.length > 0) {
+      await this.repository.upsertMetadataAll(problems);
+    }
 
-    console.log(`Refreshed ${allProblems.length} problems.`);
+    console.log(
+      `Refreshed ${problems.length} problems (${syncedProviders.join(", ") || "none"}).`
+    );
+
+    return {
+      syncedCount: problems.length,
+      syncedProviders,
+      failedProviders,
+    };
   }
 
   async importProblem(

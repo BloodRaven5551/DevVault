@@ -1,4 +1,5 @@
 import { CodeforcesProvider } from "./codeforces/CodeforcesProvider";
+import { AtCoderProvider } from "./atcoder/AtCoderProvider";
 import type { Provider } from "./shared/Provider";
 
 export class ProviderManager {
@@ -7,6 +8,7 @@ export class ProviderManager {
   constructor() {
     this.providers = [
       new CodeforcesProvider(),
+      new AtCoderProvider(),
     ];
   }
 

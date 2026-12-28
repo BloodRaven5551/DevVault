@@ -201,14 +201,15 @@ export class AnalyticsService {
 
     let localSolved = 0;
     let offlineProblems = 0;
+    const workspaceKeys = await this.workspaceManager.listExistingWorkspaceKeys();
 
     for (const problem of problems) {
       if (problem.statement?.trim()) {
         offlineProblems += 1;
       }
 
-      const exists = await this.workspaceManager.workspaceExists(problem);
-      if (!exists) continue;
+      const key = `${problem.provider.toLowerCase()}:${problem.providerProblemId}`;
+      if (!workspaceKeys.has(key)) continue;
 
       const localSubs = await this.workspaceManager.loadSubmissions(problem);
       if (localSubs.some((s) => s.verdict === "AC")) {

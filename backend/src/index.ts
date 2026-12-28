@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import fs from "fs";
+import path from "path";
 
 import problemRoutes from "./api/routes/problemRoutes";
 import bookmarkRoutes from "./api/routes/bookmarkRoutes";
@@ -9,6 +11,7 @@ import analyticsRoutes from "./api/routes/analyticsRoutes";
 import { initializeDatabase } from "./database/init";
 
 const PORT = Number(process.env.PORT) || 3000;
+const FRONTEND_DIST = path.resolve(process.cwd(), "..", "frontend", "dist");
 
 function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) {
@@ -47,16 +50,43 @@ async function bootstrap() {
     app.use("/api/workspaces", workspaceRoutes);
     app.use("/api/analytics", analyticsRoutes);
 
-    app.get("/", (_req, res) => {
+    app.get("/api/health", (_req, res) => {
       res.json({
         name: "DevVault Backend",
-        version: "0.1.0",
+        version: "0.2.0",
         status: "running",
       });
     });
 
+    const hasFrontendDist = fs.existsSync(path.join(FRONTEND_DIST, "index.html"));
+
+    app.get("/", (req, res, next) => {
+      const wantsHtml = (req.headers.accept ?? "").includes("text/html");
+      if (hasFrontendDist && wantsHtml) {
+        return next();
+      }
+      res.json({
+        name: "DevVault Backend",
+        version: "0.2.0",
+        status: "running",
+      });
+    });
+
+    if (hasFrontendDist) {
+      app.use(express.static(FRONTEND_DIST));
+      app.get("/{*splat}", (req, res, next) => {
+        if (req.path.startsWith("/api/")) {
+          return next();
+        }
+        res.sendFile(path.join(FRONTEND_DIST, "index.html"));
+      });
+    }
+
     const server = app.listen(PORT, "127.0.0.1", () => {
-      console.log(`DevVault Backend running on http://localhost:${PORT}`);
+      console.log(`DevVault running on http://127.0.0.1:${PORT}`);
+      if (hasFrontendDist) {
+        console.log(`Serving offline UI from ${FRONTEND_DIST}`);
+      }
     });
 
     const shutdown = () => {

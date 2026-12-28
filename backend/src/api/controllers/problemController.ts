@@ -75,12 +75,42 @@ export async function getProblems(_req: Request, res: Response) {
   }
 }
 
+export async function getCatalog(req: Request, res: Response) {
+  try {
+    const parseNum = (value: unknown): number | undefined => {
+      if (value === undefined || value === "") return undefined;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : undefined;
+    };
+
+    const result = await service.getCatalog({
+      q: req.query.q ? String(req.query.q) : undefined,
+      provider: req.query.provider ? String(req.query.provider) : undefined,
+      minRating: parseNum(req.query.minRating),
+      maxRating: parseNum(req.query.maxRating),
+      offlineOnly: req.query.offlineOnly === "true",
+      savedOnly: req.query.savedOnly === "true",
+      page: parseNum(req.query.page),
+      limit: parseNum(req.query.limit),
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Failed to fetch problem catalog.",
+    });
+  }
+}
+
 export async function refreshProblems(_req: Request, res: Response) {
   try {
-    await service.refreshProblems();
+    const result = await service.refreshProblems();
 
     res.status(200).json({
-      message: "Problem cache refreshed successfully.",
+      message: `Synced ${result.syncedCount} problems from ${result.syncedProviders.join(", ") || "no providers"}.`,
+      ...result,
     });
   } catch (error) {
     console.error(error);

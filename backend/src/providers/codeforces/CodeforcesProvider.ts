@@ -56,10 +56,7 @@ export class CodeforcesProvider implements Provider {
 
     const data: CodeforcesResponse = await response.json();
 
-    // Kept to 50 until pagination is added in Phase 3
-    return data.result.problems
-      .slice(0, 50)
-      .map((problem) => this.mapProblem(problem));
+    return data.result.problems.map((problem) => this.mapProblem(problem));
   }
 
   async getProblem(id: string): Promise<Problem | null> {

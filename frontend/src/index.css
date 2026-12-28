@@ -1319,3 +1319,68 @@ a:hover {
   color: var(--muted);
   text-align: right;
 }
+
+/* Catalog Pagination & Filters */
+.sync-catalog-btn {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sync-catalog-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.sync-catalog-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.filter-select,
+.rating-input {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.filter-select {
+  text-transform: capitalize;
+}
+
+.rating-input {
+  width: 78px;
+}
+
+.filter-select:focus,
+.rating-input:focus {
+  border-color: var(--accent);
+}
+
+.catalog-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.pagination-bar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

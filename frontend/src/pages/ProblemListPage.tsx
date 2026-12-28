@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { ProblemService } from "../services/ProblemService";
+import {
+  getCatalog,
+  refreshCatalog,
+  type CatalogStats,
+} from "../api/problems";
 import type { Difficulty, Problem } from "../types/Problem";
 
-const service = new ProblemService();
-
-type FilterMode = "all" | "offline" | "saved" | "solved";
+type FilterMode = "all" | "offline" | "saved";
+const PAGE_SIZE = 40;
 
 function difficultyClass(difficulty: Difficulty): string {
   switch (difficulty) {
@@ -25,23 +28,56 @@ export default function ProblemListPage() {
   const navigate = useNavigate();
 
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [stats, setStats] = useState<CatalogStats>({
+    totalProblems: 0,
+    offlineCount: 0,
+    bookmarkedCount: 0,
+    solvedCount: 0,
+    providers: [],
+  });
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [query, setQuery] = useState("");
+  const [provider, setProvider] = useState("all");
+  const [minRating, setMinRating] = useState("");
+  const [maxRating, setMaxRating] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, provider, minRating, maxRating, filter]);
 
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const data = query.trim()
-          ? await service.search(query)
-          : await service.getProblems();
-        if (active) {
-          setProblems(data);
-          setError("");
-        }
+        const parsedMin = minRating.trim() ? Number(minRating) : undefined;
+        const parsedMax = maxRating.trim() ? Number(maxRating) : undefined;
+
+        const data = await getCatalog({
+          q: query,
+          provider,
+          minRating: Number.isFinite(parsedMin) ? parsedMin : undefined,
+          maxRating: Number.isFinite(parsedMax) ? parsedMax : undefined,
+          offlineOnly: filter === "offline",
+          savedOnly: filter === "saved",
+          page,
+          limit: PAGE_SIZE,
+        });
+
+        if (!active) return;
+        setProblems(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        setStats(data.stats);
+        setError("");
       } catch (err) {
         console.error(err);
         if (active) {
@@ -52,23 +88,32 @@ export default function ProblemListPage() {
           setLoading(false);
         }
       }
-    }, query ? 200 : 0);
+    }, query || minRating || maxRating ? 220 : 0);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, provider, minRating, maxRating, filter, page, reloadToken]);
 
-  const offlineCount = problems.filter((p) => Boolean(p.statement?.trim())).length;
-  const solvedCount = problems.filter((p) => Boolean(p.solved)).length;
-
-  const visibleProblems = problems.filter((problem) => {
-    if (filter === "offline") return Boolean(problem.statement?.trim());
-    if (filter === "saved") return Boolean(problem.bookmarked);
-    if (filter === "solved") return Boolean(problem.solved);
-    return true;
-  });
+  async function handleSyncCatalog() {
+    if (syncing) return;
+    setSyncing(true);
+    setNotice("");
+    setError("");
+    try {
+      const result = await refreshCatalog();
+      setNotice(result.message);
+      setPage(1);
+      setReloadToken((t) => t + 1);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to sync full catalog."
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   return (
     <div className="page-container">
@@ -85,27 +130,63 @@ export default function ProblemListPage() {
 
         <div className="stats-row">
           <span className="stat-pill">
-            <strong>{problems.length}</strong> problems
+            <strong>{stats.totalProblems.toLocaleString()}</strong> cached
           </span>
           <span className="stat-pill">
-            <strong>{offlineCount}</strong> offline
+            <strong>{stats.offlineCount.toLocaleString()}</strong> offline
           </span>
           <span className="stat-pill">
-            <strong>{solvedCount}</strong> solved
+            <strong>{stats.solvedCount}</strong> solved
           </span>
+          <button
+            type="button"
+            className="sync-catalog-btn"
+            onClick={() => void handleSyncCatalog()}
+            disabled={syncing}
+          >
+            {syncing ? "Syncing..." : "Sync Catalog"}
+          </button>
           <Link to="/analytics" className="analytics-nav-btn">
             Analytics
           </Link>
         </div>
       </header>
 
+      {notice && <div className="analytics-notice notice-ok">{notice}</div>}
+
       <div className="toolbar">
         <input
           className="search-input"
           type="search"
-          placeholder="Search by title, tag, or ID (e.g. 1900A, greedy)..."
+          placeholder="Search title, tag, or ID (e.g. 1900A, dp, abc086)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+        />
+        <select
+          className="filter-select"
+          value={provider}
+          onChange={(e) => setProvider(e.target.value)}
+        >
+          <option value="all">All providers</option>
+          {stats.providers.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <input
+          className="rating-input"
+          type="number"
+          placeholder="Min"
+          value={minRating}
+          onChange={(e) => setMinRating(e.target.value)}
+        />
+        <input
+          className="rating-input"
+          type="number"
+          placeholder="Max"
+          value={maxRating}
+          onChange={(e) => setMaxRating(e.target.value)}
         />
         <div className="filter-group">
           {(
@@ -113,7 +194,6 @@ export default function ProblemListPage() {
               ["all", "All"],
               ["offline", "Offline"],
               ["saved", "Saved"],
-              ["solved", "Solved"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -130,79 +210,106 @@ export default function ProblemListPage() {
 
       {loading && <div className="status-panel">Loading problems...</div>}
 
-      {error && (
-        <div className="status-panel status-panel-error">{error}</div>
-      )}
+      {error && <div className="status-panel status-panel-error">{error}</div>}
 
-      {!loading && !error && visibleProblems.length === 0 && (
+      {!loading && !error && problems.length === 0 && (
         <div className="status-panel">
           {filter === "offline"
-            ? "No offline statements yet. Open a Codeforces problem and import it with DevVault Companion."
+            ? "No offline statements yet. Open a Codeforces or AtCoder problem and import it with DevVault Companion."
             : filter === "saved"
               ? "No bookmarked problems yet. Open a problem and click ☆ Save."
-              : filter === "solved"
-                ? "No solved problems yet. Pass all samples on a problem to mark it Solved."
-                : "No matching problems found."}
+              : "No matching problems found."}
         </div>
       )}
 
-      {!loading && !error && visibleProblems.length > 0 && (
-        <div className="problem-list">
-          {visibleProblems.map((problem) => {
-            const hasStatement = Boolean(problem.statement?.trim());
-            return (
-              <article
-                key={problem.id}
-                className="problem-card"
-                onClick={() =>
-                  navigate(`/problems/${encodeURIComponent(problem.id)}`)
-                }
+      {!loading && !error && problems.length > 0 && (
+        <>
+          <div className="catalog-meta">
+            Showing {problems.length} of {total.toLocaleString()} matching
+            problems (page {page} of {totalPages})
+          </div>
+
+          <div className="problem-list">
+            {problems.map((problem) => {
+              const hasStatement = Boolean(problem.statement?.trim());
+              return (
+                <article
+                  key={problem.id}
+                  className="problem-card"
+                  onClick={() =>
+                    navigate(`/problems/${encodeURIComponent(problem.id)}`)
+                  }
+                >
+                  <div className="problem-card-top">
+                    <div className="problem-meta-left">
+                      <span className="provider-id">
+                        {problem.provider} · {problem.providerProblemId}
+                      </span>
+                      <span className={difficultyClass(problem.difficulty)}>
+                        {problem.difficulty}
+                      </span>
+                      {problem.rating !== undefined && (
+                        <span className="badge badge-rating">
+                          {problem.rating}
+                        </span>
+                      )}
+                    </div>
+                    <div className="problem-meta-left">
+                      {problem.bookmarked && (
+                        <span className="badge badge-saved">★ Saved</span>
+                      )}
+                      {problem.solved && (
+                        <span className="badge badge-solved">Solved</span>
+                      )}
+                      {!problem.solved && problem.attempted && (
+                        <span className="badge badge-attempted">Attempted</span>
+                      )}
+                      {hasStatement && (
+                        <span className="badge badge-offline">Offline</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <h2 className="problem-card-title">{problem.title}</h2>
+
+                  {problem.tags.length > 0 && (
+                    <div className="tag-list">
+                      {problem.tags.map((tag) => (
+                        <span key={tag} className="tag-chip">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="pagination-bar">
+              <button
+                type="button"
+                className="filter-btn"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <div className="problem-card-top">
-                  <div className="problem-meta-left">
-                    <span className="provider-id">
-                      {problem.provider} · {problem.providerProblemId}
-                    </span>
-                    <span className={difficultyClass(problem.difficulty)}>
-                      {problem.difficulty}
-                    </span>
-                    {problem.rating !== undefined && (
-                      <span className="badge badge-rating">
-                        {problem.rating}
-                      </span>
-                    )}
-                  </div>
-                  <div className="problem-meta-left">
-                    {problem.bookmarked && (
-                      <span className="badge badge-saved">★ Saved</span>
-                    )}
-                    {problem.solved && (
-                      <span className="badge badge-solved">Solved</span>
-                    )}
-                    {!problem.solved && problem.attempted && (
-                      <span className="badge badge-attempted">Attempted</span>
-                    )}
-                    {hasStatement && (
-                      <span className="badge badge-offline">Offline</span>
-                    )}
-                  </div>
-                </div>
-
-                <h2 className="problem-card-title">{problem.title}</h2>
-
-                {problem.tags.length > 0 && (
-                  <div className="tag-list">
-                    {problem.tags.map((tag) => (
-                      <span key={tag} className="tag-chip">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
+                ← Prev
+              </button>
+              <span className="muted-sm">
+                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+              </span>
+              <button
+                type="button"
+                className="filter-btn"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next →
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

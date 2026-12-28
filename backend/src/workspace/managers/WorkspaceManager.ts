@@ -1,3 +1,4 @@
+import fs from "fs/promises";
 import path from "path";
 
 import { Problem } from "../../types/Problem";
@@ -51,6 +52,35 @@ export class WorkspaceManager {
 
     public async workspaceExists(problem: Problem): Promise<boolean> {
         return this.fileManager.exists(this.getWorkspacePath(problem));
+    }
+
+    /**
+     * Scans workspace/ once and returns all existing "<provider>:<problemId>" keys.
+     * Much faster than calling workspaceExists() on 15,000+ problems.
+     */
+    public async listExistingWorkspaceKeys(): Promise<Set<string>> {
+        const keys = new Set<string>();
+        try {
+            const providers = await fs.readdir(WORKSPACE_ROOT, {
+                withFileTypes: true,
+            });
+            for (const providerDir of providers) {
+                if (!providerDir.isDirectory()) continue;
+                const providerName = providerDir.name.toLowerCase();
+                const fullProviderPath = path.join(WORKSPACE_ROOT, providerDir.name);
+                const problemDirs = await fs.readdir(fullProviderPath, {
+                    withFileTypes: true,
+                });
+                for (const probDir of problemDirs) {
+                    if (probDir.isDirectory()) {
+                        keys.add(`${providerName}:${probDir.name}`);
+                    }
+                }
+            }
+        } catch {
+            // WORKSPACE_ROOT may not exist yet
+        }
+        return keys;
     }
 
     public async createWorkspace(problem: Problem): Promise<void> {

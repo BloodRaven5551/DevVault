@@ -6,6 +6,12 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Bundled `monaco-editor` locally via `src/monacoSetup.ts` (zero CDN dependency—editor works completely offline).
+- Added `AtCoderProvider` (`backend/src/providers/atcoder/`) using the official public Kenkoooo problems & difficulty JSON APIs.
+- Added fast server-side catalog pagination and filtering (`GET /api/problems/catalog`) with provider, rating range, search, `Offline`, and `Saved` filters.
+- Added `WorkspaceManager.listExistingWorkspaceKeys()` single-scan helper for fast status enrichment across 10,000+ problems.
+- Added single-server offline mode: Express serves `frontend/dist` with SPA fallback while keeping JSON health check at `GET /` for Companion and `GET /api/health`.
+- Added root `package.json` `build` and `start` scripts.
 - Added `settings` and `external_submissions` SQLite tables for offline Codeforces handle sync history.
 - Added `AnalyticsRepository`, `CodeforcesSyncService` (official `user.info` + `user.status` APIs), and `AnalyticsService` merging local runs and synced Codeforces history.
 - Added Bayesian-smoothed weak-tag scoring and rating-targeted practice problem recommendations (`GET /api/analytics`, `POST /api/analytics/sync`).
