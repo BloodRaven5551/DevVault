@@ -6,6 +6,8 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added persistent `download_queue` SQLite table and `/api/queue` API (`enqueue`, `next`, `complete`, `retry-failed`, `reset-stuck`, `clear`).
+- Added `/queue` management page with progress bar and one-click `Queue 20` button on the catalog page (filter by provider/rating/search and queue missing problems for Companion batch download).
 - Bundled `monaco-editor` locally via `src/monacoSetup.ts` (zero CDN dependency—editor works completely offline).
 - Added `AtCoderProvider` (`backend/src/providers/atcoder/`) using the official public Kenkoooo problems & difficulty JSON APIs.
 - Added fast server-side catalog pagination and filtering (`GET /api/problems/catalog`) with provider, rating range, search, `Offline`, and `Saved` filters.

@@ -6,6 +6,7 @@ import {
   refreshCatalog,
   type CatalogStats,
 } from "../api/problems";
+import { enqueueProblems } from "../api/queue";
 import type { Difficulty, Problem } from "../types/Problem";
 
 type FilterMode = "all" | "offline" | "saved";
@@ -45,6 +46,7 @@ export default function ProblemListPage() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [queueing, setQueueing] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
@@ -115,6 +117,35 @@ export default function ProblemListPage() {
     }
   }
 
+  async function handleQueueFiltered() {
+    if (queueing) return;
+    setQueueing(true);
+    setNotice("");
+    setError("");
+    try {
+      const parsedMin = minRating.trim() ? Number(minRating) : undefined;
+      const parsedMax = maxRating.trim() ? Number(maxRating) : undefined;
+      const result = await enqueueProblems({
+        filter: {
+          q: query,
+          provider: provider === "all" ? undefined : provider,
+          minRating: Number.isFinite(parsedMin) ? parsedMin : undefined,
+          maxRating: Number.isFinite(parsedMax) ? parsedMax : undefined,
+          limit: 20,
+        },
+      });
+      setNotice(
+        `${result.message} Open DevVault Companion and click Start Batch Download.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to queue problems."
+      );
+    } finally {
+      setQueueing(false);
+    }
+  }
+
   return (
     <div className="page-container">
       <header className="app-header">
@@ -146,6 +177,17 @@ export default function ProblemListPage() {
           >
             {syncing ? "Syncing..." : "Sync Catalog"}
           </button>
+          <button
+            type="button"
+            className="sync-catalog-btn"
+            onClick={() => void handleQueueFiltered()}
+            disabled={queueing}
+          >
+            {queueing ? "Queueing..." : "Queue 20"}
+          </button>
+          <Link to="/queue" className="sync-catalog-btn nav-link-pill">
+            Queue
+          </Link>
           <Link to="/analytics" className="analytics-nav-btn">
             Analytics
           </Link>

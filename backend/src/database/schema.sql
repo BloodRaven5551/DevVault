@@ -63,3 +63,22 @@ ON external_submissions(LOWER(handle));
 
 CREATE INDEX IF NOT EXISTS idx_external_submissions_submitted_at
 ON external_submissions(submitted_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS download_queue (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    problem_id TEXT NOT NULL UNIQUE,
+    provider TEXT NOT NULL,
+    provider_problem_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    error TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_download_queue_status
+ON download_queue(status, id ASC);
