@@ -1,4 +1,5 @@
 import { ProviderManager } from "../providers/ProviderManager";
+import { BookmarkRepository } from "../repositories/BookmarkRepository";
 import { ProblemRepository } from "../repositories/ProblemRepository";
 import type {
   Difficulty,
@@ -26,11 +27,25 @@ function mapRatingToDifficulty(rating?: number): Difficulty {
 export class ProblemService {
   private readonly providerManager = new ProviderManager();
   private readonly repository = new ProblemRepository();
+  private readonly bookmarkRepository = new BookmarkRepository();
   private readonly workspaceManager = new WorkspaceManager();
 
-  /**
-   * Fetches problems from all configured providers.
-   */
+  private async enrichProblems(problems: Problem[]): Promise<Problem[]> {
+    const bookmarkedIds = await this.bookmarkRepository.getAllIds();
+
+    return Promise.all(
+      problems.map(async (problem) => {
+        const status = await this.workspaceManager.getStatus(problem);
+        return {
+          ...problem,
+          bookmarked: bookmarkedIds.has(problem.id),
+          solved: status.solved,
+          attempted: status.attempted,
+        };
+      })
+    );
+  }
+
   private async fetchAllProviderProblems(): Promise<Problem[]> {
     const providers = this.providerManager.getProviders();
 
@@ -44,14 +59,10 @@ export class ProblemService {
     return allProblems;
   }
 
-  /**
-   * Returns cached problems if available.
-   * Otherwise fetches from providers and caches them.
-   */
   async getProblems(): Promise<Problem[]> {
     if (await this.repository.exists()) {
       console.log("Returning problems from SQLite.");
-      return await this.repository.getAll();
+      return this.enrichProblems(await this.repository.getAll());
     }
 
     console.log("Fetching problems from providers...");
@@ -62,12 +73,9 @@ export class ProblemService {
 
     console.log(`Cached ${allProblems.length} problems.`);
 
-    return await this.repository.getAll();
+    return this.enrichProblems(await this.repository.getAll());
   }
 
-  /**
-   * Returns a single problem by ID.
-   */
   async getProblem(id: string): Promise<Problem | null> {
     const problem = await this.repository.getById(id);
 
@@ -79,20 +87,23 @@ export class ProblemService {
       await this.workspaceManager.createWorkspace(problem);
     }
 
-    return problem;
+    const [bookmarked, status] = await Promise.all([
+      this.bookmarkRepository.exists(problem.id),
+      this.workspaceManager.getStatus(problem),
+    ]);
+
+    return {
+      ...problem,
+      bookmarked,
+      solved: status.solved,
+      attempted: status.attempted,
+    };
   }
 
-  /**
-   * Searches cached problems.
-   */
   async search(query: string): Promise<Problem[]> {
-    return await this.repository.search(query);
+    return this.enrichProblems(await this.repository.search(query));
   }
 
-  /**
-   * Refreshes metadata from all providers without wiping imported statements
-   * or bookmarks.
-   */
   async refreshProblems(): Promise<void> {
     console.log("Refreshing problem cache...");
 
@@ -103,10 +114,6 @@ export class ProblemService {
     console.log(`Refreshed ${allProblems.length} problems.`);
   }
 
-  /**
-   * Imports a structured problem (e.g. from DevVault Companion).
-   * Preserves existing problem ID, bookmarks, and local workspace files.
-   */
   async importProblem(
     input: ImportProblemInput
   ): Promise<{ problem: Problem; created: boolean }> {

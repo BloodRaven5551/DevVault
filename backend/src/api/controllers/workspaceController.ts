@@ -52,6 +52,43 @@ export async function saveSolution(
   }
 }
 
+export async function saveNotes(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { user, insights } = req.body ?? {};
+
+    if (typeof user !== "string") {
+      return res.status(400).json({ error: "Missing or invalid 'user' notes." });
+    }
+
+    if (
+      insights !== undefined &&
+      (!Array.isArray(insights) || insights.some((item) => typeof item !== "string"))
+    ) {
+      return res.status(400).json({ error: "Invalid 'insights' array." });
+    }
+
+    const notes = await service.saveNotes(req.params.id, {
+      user,
+      insights: insights ?? [],
+    });
+
+    if (!notes) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+
+    res.json({
+      message: "Notes saved.",
+      notes,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to save notes." });
+  }
+}
+
 export async function runSolution(
   req: Request<{ id: string }>,
   res: Response

@@ -48,6 +48,20 @@ export class BookmarkRepository {
   }
 
   /**
+   * Return all bookmarked problem IDs.
+   */
+  async getAllIds(): Promise<Set<string>> {
+    const rows = await sqlite.all<{ problem_id: string }>(
+      `
+      SELECT problem_id
+      FROM bookmarks
+      `
+    );
+
+    return new Set(rows.map((row) => row.problem_id));
+  }
+
+  /**
    * Return all bookmarked problems.
    */
   async getAll(): Promise<Problem[]> {

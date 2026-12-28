@@ -57,10 +57,14 @@ Returns the problem's local workspace files (`code`, `language`, `metadata`, `no
 
 Saves `{ code, language? }` to `solution.cpp` and updates `metadata.json` (`lastEdited`, `language`).
 
+## PUT /api/workspaces/:id/notes
+
+Saves `{ user, insights? }` to `notes.json`.
+
 ## POST /api/workspaces/:id/run
 
 Compiles `solution.cpp` locally with `g++ -std=c++20 -O2 -pipe` and executes either:
-- `mode: "samples"` — runs all imported `examples` and returns `AC` / `WA` / `TLE` / `RE` verdicts with `timeMs`, expected output, and actual output.
+- `mode: "samples"` — runs all imported `examples`, appends a `SubmissionRecord` to `submissions.json`, and returns `AC` / `WA` / `TLE` / `RE` verdicts with `timeMs`, expected output, actual output, and updated `submissions`.
 - `mode: "custom"` — runs `customInput` and returns `DONE` / `TLE` / `RE` with stdout, stderr, and `timeMs`.
 
 Returns `status: "CE"` with `compileError` on compilation errors, or `status: "COMPILER_NOT_FOUND"` if `g++` is unavailable.

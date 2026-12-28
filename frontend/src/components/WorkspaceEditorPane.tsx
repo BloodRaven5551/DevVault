@@ -4,24 +4,31 @@ import Editor from "@monaco-editor/react";
 import {
   getWorkspace,
   runSolution,
+  saveNotes,
   saveSolution,
   type RunCodeResponse,
+  type SubmissionRecord,
+  type SubmissionVerdict,
   type TestVerdict,
+  type WorkspaceStatus,
 } from "../api/workspaces";
 
 interface WorkspaceEditorPaneProps {
   problemId: string;
   sampleCount: number;
+  onStatusChange?: (status: WorkspaceStatus) => void;
 }
 
 type SaveState = "loading" | "saved" | "unsaved" | "saving" | "error";
+type RunnerTab = "samples" | "custom" | "notes" | "history";
 
-function verdictClass(verdict: TestVerdict): string {
+function verdictClass(verdict: TestVerdict | SubmissionVerdict): string {
   switch (verdict) {
     case "AC":
       return "verdict verdict-ac";
     case "WA":
     case "RE":
+    case "CE":
       return "verdict verdict-fail";
     case "TLE":
       return "verdict verdict-tle";
@@ -30,14 +37,32 @@ function verdictClass(verdict: TestVerdict): string {
   }
 }
 
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function WorkspaceEditorPane({
   problemId,
   sampleCount,
+  onStatusChange,
 }: WorkspaceEditorPaneProps) {
   const [code, setCode] = useState("");
+  const [notesText, setNotesText] = useState("");
+  const [insights, setInsights] = useState<string[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [saveState, setSaveState] = useState<SaveState>("loading");
+  const [notesSaveState, setNotesSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState("");
-  const [activeTab, setActiveTab] = useState<"samples" | "custom">(
+  const [activeTab, setActiveTab] = useState<RunnerTab>(
     sampleCount > 0 ? "samples" : "custom"
   );
   const [customInput, setCustomInput] = useState("");
@@ -47,8 +72,11 @@ export function WorkspaceEditorPane({
 
   const codeRef = useRef(code);
   codeRef.current = code;
+  const insightsRef = useRef(insights);
+  insightsRef.current = insights;
   const loadedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setActiveTab(sampleCount > 0 ? "samples" : "custom");
@@ -66,8 +94,13 @@ export function WorkspaceEditorPane({
         const workspace = await getWorkspace(problemId);
         if (!active) return;
         setCode(workspace.code);
+        setNotesText(workspace.notes?.user ?? "");
+        setInsights(workspace.notes?.insights ?? []);
+        setSubmissions(workspace.submissions ?? []);
+        onStatusChange?.(workspace.status);
         loadedRef.current = true;
         setSaveState("saved");
+        setNotesSaveState("saved");
         setSaveError("");
       } catch (err) {
         if (!active) return;
@@ -82,11 +115,10 @@ export function WorkspaceEditorPane({
 
     return () => {
       active = false;
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
     };
-  }, [problemId]);
+  }, [problemId, onStatusChange]);
 
   const persistCode = useCallback(
     async (value: string) => {
@@ -106,31 +138,50 @@ export function WorkspaceEditorPane({
     [problemId]
   );
 
+  const persistNotes = useCallback(
+    async (user: string) => {
+      if (!loadedRef.current) return;
+      setNotesSaveState("saving");
+      try {
+        await saveNotes(problemId, { user, insights: insightsRef.current });
+        setNotesSaveState("saved");
+      } catch {
+        setNotesSaveState("error");
+      }
+    },
+    [problemId]
+  );
+
   function handleCodeChange(nextValue: string | undefined) {
     const value = nextValue ?? "";
     setCode(value);
     if (!loadedRef.current) return;
 
     setSaveState("unsaved");
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       void persistCode(value);
     }, 900);
   }
 
+  function handleNotesChange(value: string) {
+    setNotesText(value);
+    if (!loadedRef.current) return;
+
+    setNotesSaveState("unsaved");
+    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+    notesTimerRef.current = setTimeout(() => {
+      void persistNotes(value);
+    }, 700);
+  }
+
   async function handleManualSave() {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     await persistCode(codeRef.current);
   }
 
   async function handleRun(mode: "samples" | "custom") {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     setActiveTab(mode);
     setRunning(true);
     setRunError("");
@@ -144,6 +195,15 @@ export function WorkspaceEditorPane({
       });
       setSaveState("saved");
       setRunResult(result);
+
+      if (result.submissions) {
+        setSubmissions(result.submissions);
+        const solved = result.submissions.some((s) => s.verdict === "AC");
+        onStatusChange?.({
+          solved,
+          attempted: result.submissions.length > 0,
+        });
+      }
     } catch (err) {
       setRunError(
         err instanceof Error ? err.message : "Failed to execute solution."
@@ -155,6 +215,8 @@ export function WorkspaceEditorPane({
 
   const passedCount =
     runResult?.results.filter((r) => r.verdict === "AC").length ?? 0;
+  const runTargetMode: "samples" | "custom" =
+    activeTab === "custom" || sampleCount === 0 ? "custom" : "samples";
 
   return (
     <aside className="editor-pane">
@@ -183,14 +245,12 @@ export function WorkspaceEditorPane({
           <button
             type="button"
             className="btn-run"
-            onClick={() =>
-              void handleRun(activeTab === "samples" && sampleCount > 0 ? "samples" : "custom")
-            }
+            onClick={() => void handleRun(runTargetMode)}
             disabled={running || saveState === "loading"}
           >
             {running
               ? "Running..."
-              : activeTab === "samples" && sampleCount > 0
+              : runTargetMode === "samples"
                 ? "Run Samples"
                 : "Run Custom"}
           </button>
@@ -239,94 +299,159 @@ export function WorkspaceEditorPane({
           >
             Custom Input
           </button>
+          <button
+            type="button"
+            className={`runner-tab ${activeTab === "notes" ? "active" : ""}`}
+            onClick={() => setActiveTab("notes")}
+          >
+            Notes
+          </button>
+          <button
+            type="button"
+            className={`runner-tab ${activeTab === "history" ? "active" : ""}`}
+            onClick={() => setActiveTab("history")}
+          >
+            History ({submissions.length})
+          </button>
 
-          {runResult?.status === "OK" &&
-            activeTab === "samples" &&
+          {activeTab === "samples" &&
+            runResult?.status === "OK" &&
             runResult.results.length > 0 && (
               <span className="runner-summary">
                 {passedCount}/{runResult.results.length} passed
               </span>
             )}
+
+          {activeTab === "notes" && (
+            <span className={`runner-summary save-${notesSaveState}`}>
+              {notesSaveState === "saving" && "Saving..."}
+              {notesSaveState === "unsaved" && "Unsaved"}
+              {notesSaveState === "saved" && "Saved"}
+              {notesSaveState === "error" && "Save failed"}
+            </span>
+          )}
         </div>
 
         <div className="runner-body">
-          {activeTab === "custom" && (
+          {activeTab === "notes" && (
             <textarea
-              className="custom-input"
-              placeholder="Enter custom stdin here..."
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
+              className="notes-textarea"
+              placeholder="Write your approach, observations, edge cases, and complexity notes here (auto-saved to notes.json)..."
+              value={notesText}
+              onChange={(e) => handleNotesChange(e.target.value)}
             />
           )}
 
-          {runError && <div className="inline-error">{runError}</div>}
-
-          {!running && !runError && !runResult && (
-            <p className="runner-hint">
-              {activeTab === "samples"
-                ? sampleCount > 0
-                  ? "Click Run Samples to compile with g++ (-std=c++20) and test all imported examples locally."
-                  : "No imported examples yet. Switch to Custom Input or import the problem from Companion."
-                : "Enter stdin above and click Run Custom to execute locally."}
-            </p>
-          )}
-
-          {runResult?.status === "COMPILER_NOT_FOUND" && (
-            <div className="compile-error-box">
-              <strong>Compiler not found:</strong> {runResult.compileError}
-            </div>
-          )}
-
-          {runResult?.status === "CE" && (
-            <div className="compile-error-box">
-              <strong>Compilation Error</strong>
-              <pre>{runResult.compileError}</pre>
-            </div>
-          )}
-
-          {runResult?.status === "OK" && runResult.results.length > 0 && (
-            <div className="result-list">
-              {runResult.results.map((result) => (
-                <div key={result.index} className="result-card">
-                  <div className="result-header">
-                    <span className={verdictClass(result.verdict)}>
-                      {result.verdict}
-                    </span>
-                    <span className="result-title">
-                      {result.expected !== undefined
-                        ? `Sample ${result.index}`
-                        : "Custom Output"}
-                    </span>
-                    <span className="result-time">{result.timeMs} ms</span>
-                  </div>
-
-                  {result.expected !== undefined ? (
-                    <div className="result-compare">
-                      <div>
-                        <span className="result-label">Expected</span>
-                        <pre>{result.expected}</pre>
-                      </div>
-                      <div>
-                        <span className="result-label">Actual</span>
-                        <pre>{result.output || "(empty)"}</pre>
-                      </div>
+          {activeTab === "history" && (
+            <>
+              {submissions.length === 0 ? (
+                <p className="runner-hint">
+                  No runs recorded yet. Click Run Samples to log your first
+                  attempt in submissions.json.
+                </p>
+              ) : (
+                <div className="history-list">
+                  {submissions.map((sub) => (
+                    <div key={sub.id} className="history-row">
+                      <span className={verdictClass(sub.verdict)}>
+                        {sub.verdict}
+                      </span>
+                      <span className="history-score">
+                        {sub.passedCount}/{sub.totalCount} samples
+                      </span>
+                      <span className="history-lang">{sub.language}</span>
+                      <span className="result-time">{sub.maxTimeMs} ms</span>
+                      <span className="history-time">
+                        {formatTimestamp(sub.timestamp)}
+                      </span>
                     </div>
-                  ) : (
-                    <div>
-                      <span className="result-label">Output</span>
-                      <pre>{result.output || "(empty)"}</pre>
-                    </div>
-                  )}
-
-                  {result.stderr && (
-                    <div className="result-stderr">
-                      <span className="result-label">Stderr</span>
-                      <pre>{result.stderr}</pre>
-                    </div>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </>
+          )}
+
+          {(activeTab === "samples" || activeTab === "custom") && (
+            <>
+              {activeTab === "custom" && (
+                <textarea
+                  className="custom-input"
+                  placeholder="Enter custom stdin here..."
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                />
+              )}
+
+              {runError && <div className="inline-error">{runError}</div>}
+
+              {!running && !runError && !runResult && (
+                <p className="runner-hint">
+                  {activeTab === "samples"
+                    ? sampleCount > 0
+                      ? "Click Run Samples to compile with g++ (-std=c++20) and test all imported examples locally."
+                      : "No imported examples yet. Switch to Custom Input or import the problem from Companion."
+                    : "Enter stdin above and click Run Custom to execute locally."}
+                </p>
+              )}
+
+              {runResult?.status === "COMPILER_NOT_FOUND" && (
+                <div className="compile-error-box">
+                  <strong>Compiler not found:</strong> {runResult.compileError}
+                </div>
+              )}
+
+              {runResult?.status === "CE" && (
+                <div className="compile-error-box">
+                  <strong>Compilation Error</strong>
+                  <pre>{runResult.compileError}</pre>
+                </div>
+              )}
+
+              {runResult?.status === "OK" && runResult.results.length > 0 && (
+                <div className="result-list">
+                  {runResult.results.map((result) => (
+                    <div key={result.index} className="result-card">
+                      <div className="result-header">
+                        <span className={verdictClass(result.verdict)}>
+                          {result.verdict}
+                        </span>
+                        <span className="result-title">
+                          {result.expected !== undefined
+                            ? `Sample ${result.index}`
+                            : "Custom Output"}
+                        </span>
+                        <span className="result-time">{result.timeMs} ms</span>
+                      </div>
+
+                      {result.expected !== undefined ? (
+                        <div className="result-compare">
+                          <div>
+                            <span className="result-label">Expected</span>
+                            <pre>{result.expected}</pre>
+                          </div>
+                          <div>
+                            <span className="result-label">Actual</span>
+                            <pre>{result.output || "(empty)"}</pre>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="result-label">Output</span>
+                          <pre>{result.output || "(empty)"}</pre>
+                        </div>
+                      )}
+
+                      {result.stderr && (
+                        <div className="result-stderr">
+                          <span className="result-label">Stderr</span>
+                          <pre>{result.stderr}</pre>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

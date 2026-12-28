@@ -3,6 +3,11 @@ import path from "path";
 import { Problem } from "../../types/Problem";
 import { FileManager } from "../utils/FileManager";
 import { WorkspaceMetadata } from "../types/WorkspaceMetadata";
+import type {
+    SubmissionRecord,
+    WorkspaceNotes,
+    WorkspaceStatus,
+} from "../types/WorkspaceFiles";
 import { WORKSPACE_ROOT } from "../../config/workspace";
 
 import {
@@ -17,10 +22,21 @@ import {
 
 export class WorkspaceManager {
     private readonly fileManager = new FileManager();
+    private templateCache: string | null = null;
 
-    /**
-     * Returns the absolute path of a problem workspace.
-     */
+    private async getDefaultSolutionTemplate(): Promise<string> {
+        if (this.templateCache === null) {
+            try {
+                this.templateCache = await this.fileManager.readFile(
+                    path.join(TEMPLATE_DIRECTORY, SOLUTION_FILE)
+                );
+            } catch {
+                this.templateCache = "";
+            }
+        }
+        return this.templateCache;
+    }
+
     public getWorkspacePath(problem: Problem): string {
         return path.join(
             WORKSPACE_ROOT,
@@ -29,24 +45,14 @@ export class WorkspaceManager {
         );
     }
 
-    /**
-     * Returns the absolute path to solution.cpp inside the workspace.
-     */
     public getSolutionPath(problem: Problem): string {
         return path.join(this.getWorkspacePath(problem), SOLUTION_FILE);
     }
 
-    /**
-     * Checks whether the workspace already exists.
-     */
     public async workspaceExists(problem: Problem): Promise<boolean> {
-        const workspaceDirectory = this.getWorkspacePath(problem);
-        return this.fileManager.exists(workspaceDirectory);
+        return this.fileManager.exists(this.getWorkspacePath(problem));
     }
 
-    /**
-     * Creates a workspace for a problem.
-     */
     public async createWorkspace(problem: Problem): Promise<void> {
         if (await this.workspaceExists(problem)) {
             throw new Error("Workspace already exists.");
@@ -64,9 +70,6 @@ export class WorkspaceManager {
         await this.createProblemSnapshot(problem, workspaceDirectory);
     }
 
-    /**
-     * Ensures the workspace directory and required starter files exist.
-     */
     public async ensureWorkspace(problem: Problem): Promise<void> {
         const workspaceDirectory = this.getWorkspacePath(problem);
         await this.fileManager.createDirectory(workspaceDirectory);
@@ -88,10 +91,6 @@ export class WorkspaceManager {
         }
     }
 
-    /**
-     * Updates only problem.json without touching user solution, notes,
-     * metadata, or submission history.
-     */
     public async updateProblemSnapshot(problem: Problem): Promise<void> {
         const workspaceDirectory = this.getWorkspacePath(problem);
 
@@ -104,7 +103,11 @@ export class WorkspaceManager {
         return this.fileManager.readFile(this.getSolutionPath(problem));
     }
 
-    public async saveSolution(problem: Problem, code: string, language?: string): Promise<WorkspaceMetadata> {
+    public async saveSolution(
+        problem: Problem,
+        code: string,
+        language?: string
+    ): Promise<WorkspaceMetadata> {
         await this.ensureWorkspace(problem);
         await this.fileManager.writeFile(this.getSolutionPath(problem), code);
 
@@ -124,30 +127,128 @@ export class WorkspaceManager {
         return this.fileManager.readJson<WorkspaceMetadata>(metadataFile);
     }
 
-    public async saveMetadata(problem: Problem, metadata: WorkspaceMetadata): Promise<void> {
+    public async saveMetadata(
+        problem: Problem,
+        metadata: WorkspaceMetadata
+    ): Promise<void> {
         const workspaceDirectory = this.getWorkspacePath(problem);
         await this.fileManager.createDirectory(workspaceDirectory);
         const metadataFile = path.join(workspaceDirectory, METADATA_FILE);
         await this.fileManager.writeJson(metadataFile, metadata);
     }
 
-    public async loadNotes(problem: Problem): Promise<unknown> {
+    public async loadNotes(problem: Problem): Promise<WorkspaceNotes> {
         await this.ensureWorkspace(problem);
         const notesFile = path.join(this.getWorkspacePath(problem), NOTES_FILE);
-        return this.fileManager.readJson<unknown>(notesFile);
+        try {
+            const raw = await this.fileManager.readJson<Partial<WorkspaceNotes>>(notesFile);
+            return {
+                user: typeof raw.user === "string" ? raw.user : "",
+                insights: Array.isArray(raw.insights) ? raw.insights : [],
+            };
+        } catch {
+            return { user: "", insights: [] };
+        }
     }
 
-    public async loadSubmissions(problem: Problem): Promise<unknown[]> {
+    public async saveNotes(
+        problem: Problem,
+        notes: WorkspaceNotes
+    ): Promise<WorkspaceNotes> {
         await this.ensureWorkspace(problem);
-        const submissionsFile = path.join(this.getWorkspacePath(problem), SUBMISSIONS_FILE);
-        return this.fileManager.readJson<unknown[]>(submissionsFile);
+        const notesFile = path.join(this.getWorkspacePath(problem), NOTES_FILE);
+        const normalized: WorkspaceNotes = {
+            user: notes.user,
+            insights: Array.isArray(notes.insights) ? notes.insights : [],
+        };
+        await this.fileManager.writeJson(notesFile, normalized);
+        return normalized;
+    }
+
+    public async loadSubmissions(problem: Problem): Promise<SubmissionRecord[]> {
+        await this.ensureWorkspace(problem);
+        const submissionsFile = path.join(
+            this.getWorkspacePath(problem),
+            SUBMISSIONS_FILE
+        );
+        try {
+            const raw = await this.fileManager.readJson<unknown>(submissionsFile);
+            return Array.isArray(raw) ? (raw as SubmissionRecord[]) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    public async appendSubmission(
+        problem: Problem,
+        record: SubmissionRecord
+    ): Promise<SubmissionRecord[]> {
+        const existing = await this.loadSubmissions(problem);
+        const updated = [record, ...existing];
+        const submissionsFile = path.join(
+            this.getWorkspacePath(problem),
+            SUBMISSIONS_FILE
+        );
+        await this.fileManager.writeJson(submissionsFile, updated);
+        return updated;
     }
 
     /**
-     * Deletes a workspace.
-     *
-     * Implementation will be added later.
+     * Reads solved/attempted status without creating missing workspaces.
+     * - Solved: at least one AC entry in submissions.json
+     * - Attempted: at least one submission OR solution.cpp differs from starter template
      */
+    public async getStatus(problem: Problem): Promise<WorkspaceStatus> {
+        const workspaceDirectory = this.getWorkspacePath(problem);
+        if (!(await this.fileManager.exists(workspaceDirectory))) {
+            return { solved: false, attempted: false };
+        }
+
+        let solved = false;
+        let hasSubmissions = false;
+
+        const submissionsFile = path.join(workspaceDirectory, SUBMISSIONS_FILE);
+        if (await this.fileManager.exists(submissionsFile)) {
+            try {
+                const raw = await this.fileManager.readJson<unknown>(submissionsFile);
+                if (Array.isArray(raw) && raw.length > 0) {
+                    hasSubmissions = true;
+                    solved = raw.some(
+                        (entry) =>
+                            typeof entry === "object" &&
+                            entry !== null &&
+                            (entry as SubmissionRecord).verdict === "AC"
+                    );
+                }
+            } catch {
+                // Ignore malformed JSON
+            }
+        }
+
+        let hasEditedCode = false;
+        const solutionFile = path.join(workspaceDirectory, SOLUTION_FILE);
+        if (!hasSubmissions && (await this.fileManager.exists(solutionFile))) {
+            try {
+                const [code, template] = await Promise.all([
+                    this.fileManager.readFile(solutionFile),
+                    this.getDefaultSolutionTemplate(),
+                ]);
+                const normalizedCode = code.replace(/\r\n/g, "\n").trim();
+                const normalizedTemplate = template.replace(/\r\n/g, "\n").trim();
+                hasEditedCode =
+                    normalizedCode.length > 0 &&
+                    normalizedCode !== normalizedTemplate;
+            } catch {
+                // Ignore read error
+            }
+        }
+
+        return {
+            solved,
+            attempted: solved || hasSubmissions || hasEditedCode,
+        };
+    }
+
     public async deleteWorkspace(problem: Problem): Promise<void> {
         // TODO: Implement
     }

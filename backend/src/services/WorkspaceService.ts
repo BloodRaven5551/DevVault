@@ -1,5 +1,10 @@
 import { ProblemRepository } from "../repositories/ProblemRepository";
 import { WorkspaceManager } from "../workspace/managers/WorkspaceManager";
+import type {
+  SubmissionRecord,
+  SubmissionVerdict,
+  WorkspaceNotes,
+} from "../workspace/types/WorkspaceFiles";
 import type { WorkspaceMetadata } from "../workspace/types/WorkspaceMetadata";
 import {
   CodeRunnerService,
@@ -12,8 +17,31 @@ export interface WorkspacePayload {
   code: string;
   language: string;
   metadata: WorkspaceMetadata;
-  notes: unknown;
-  submissions: unknown[];
+  notes: WorkspaceNotes;
+  submissions: SubmissionRecord[];
+  status: {
+    solved: boolean;
+    attempted: boolean;
+  };
+}
+
+export interface RunSolutionResponse extends RunCodeResponse {
+  submission?: SubmissionRecord;
+  submissions?: SubmissionRecord[];
+}
+
+function summarizeVerdict(result: RunCodeResponse): SubmissionVerdict {
+  if (result.status === "CE") {
+    return "CE";
+  }
+
+  for (const priority of ["TLE", "RE", "WA"] as const) {
+    if (result.results.some((r) => r.verdict === priority)) {
+      return priority;
+    }
+  }
+
+  return "AC";
 }
 
 export class WorkspaceService {
@@ -29,11 +57,12 @@ export class WorkspaceService {
 
     await this.workspaceManager.ensureWorkspace(problem);
 
-    const [code, metadata, notes, submissions] = await Promise.all([
+    const [code, metadata, notes, submissions, status] = await Promise.all([
       this.workspaceManager.loadSolution(problem),
       this.workspaceManager.loadMetadata(problem),
       this.workspaceManager.loadNotes(problem),
       this.workspaceManager.loadSubmissions(problem),
+      this.workspaceManager.getStatus(problem),
     ]);
 
     const updatedMetadata: WorkspaceMetadata = {
@@ -49,6 +78,7 @@ export class WorkspaceService {
       metadata: updatedMetadata,
       notes,
       submissions,
+      status,
     };
   }
 
@@ -65,6 +95,18 @@ export class WorkspaceService {
     return this.workspaceManager.saveSolution(problem, code, language);
   }
 
+  async saveNotes(
+    problemId: string,
+    notes: WorkspaceNotes
+  ): Promise<WorkspaceNotes | null> {
+    const problem = await this.problemRepository.getById(problemId);
+    if (!problem) {
+      return null;
+    }
+
+    return this.workspaceManager.saveNotes(problem, notes);
+  }
+
   async runSolution(
     problemId: string,
     options: {
@@ -73,7 +115,7 @@ export class WorkspaceService {
       customInput?: string;
       timeoutMs?: number;
     }
-  ): Promise<RunCodeResponse | null> {
+  ): Promise<RunSolutionResponse | null> {
     const problem = await this.problemRepository.getById(problemId);
     if (!problem) {
       return null;
@@ -103,6 +145,46 @@ export class WorkspaceService {
     }
 
     const solutionPath = this.workspaceManager.getSolutionPath(problem);
-    return this.codeRunner.runCpp(solutionPath, testCases, options.timeoutMs);
+    const runResult = await this.codeRunner.runCpp(
+      solutionPath,
+      testCases,
+      options.timeoutMs
+    );
+
+    if (
+      options.mode === "samples" &&
+      runResult.status !== "COMPILER_NOT_FOUND"
+    ) {
+      const passedCount = runResult.results.filter(
+        (r) => r.verdict === "AC"
+      ).length;
+      const maxTimeMs = runResult.results.reduce(
+        (max, r) => Math.max(max, r.timeMs),
+        0
+      );
+
+      const submission: SubmissionRecord = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        language: "cpp",
+        verdict: summarizeVerdict(runResult),
+        passedCount,
+        totalCount: testCases.length,
+        maxTimeMs,
+      };
+
+      const submissions = await this.workspaceManager.appendSubmission(
+        problem,
+        submission
+      );
+
+      return {
+        ...runResult,
+        submission,
+        submissions,
+      };
+    }
+
+    return runResult;
   }
 }

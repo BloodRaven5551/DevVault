@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
+import { addBookmark, removeBookmark } from "../api/bookmarks";
+import type { WorkspaceStatus } from "../api/workspaces";
 import { ProblemMarkdown } from "../components/ProblemMarkdown";
 import { WorkspaceEditorPane } from "../components/WorkspaceEditorPane";
 import { ProblemService } from "../services/ProblemService";
@@ -47,6 +49,12 @@ export default function ProblemDetailsPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bookmarked, setBookmarked] = useState(false);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [status, setStatus] = useState<WorkspaceStatus>({
+    solved: false,
+    attempted: false,
+  });
 
   useEffect(() => {
     async function loadProblem() {
@@ -56,6 +64,11 @@ export default function ProblemDetailsPage() {
       try {
         const data = await service.getProblem(id);
         setProblem(data);
+        setBookmarked(Boolean(data.bookmarked));
+        setStatus({
+          solved: Boolean(data.solved),
+          attempted: Boolean(data.attempted),
+        });
         setError("");
       } catch (err) {
         console.error(err);
@@ -67,6 +80,28 @@ export default function ProblemDetailsPage() {
 
     void loadProblem();
   }, [id]);
+
+  const handleStatusChange = useCallback((next: WorkspaceStatus) => {
+    setStatus(next);
+  }, []);
+
+  async function handleToggleBookmark() {
+    if (!problem || bookmarkBusy) return;
+    setBookmarkBusy(true);
+    try {
+      if (bookmarked) {
+        await removeBookmark(problem.id);
+        setBookmarked(false);
+      } else {
+        await addBookmark(problem.id);
+        setBookmarked(true);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBookmarkBusy(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -105,18 +140,26 @@ export default function ProblemDetailsPage() {
           </span>
           <span className="workspace-topbar-title">{problem.title}</span>
         </div>
-        {problem.url ? (
-          <a
-            href={problem.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="back-link"
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className={`bookmark-btn ${bookmarked ? "active" : ""}`}
+            onClick={() => void handleToggleBookmark()}
+            disabled={bookmarkBusy}
           >
-            Open on {problem.provider} ↗
-          </a>
-        ) : (
-          <span />
-        )}
+            {bookmarked ? "★ Saved" : "☆ Save"}
+          </button>
+          {problem.url && (
+            <a
+              href={problem.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="back-link"
+            >
+              Open ↗
+            </a>
+          )}
+        </div>
       </nav>
 
       <div className="workspace-split">
@@ -134,6 +177,12 @@ export default function ProblemDetailsPage() {
               )}
               {hasStatement && (
                 <span className="badge badge-offline">Offline</span>
+              )}
+              {status.solved && (
+                <span className="badge badge-solved">Solved</span>
+              )}
+              {!status.solved && status.attempted && (
+                <span className="badge badge-attempted">Attempted</span>
               )}
             </div>
 
@@ -261,6 +310,7 @@ export default function ProblemDetailsPage() {
         <WorkspaceEditorPane
           problemId={problem.id}
           sampleCount={problem.examples.length}
+          onStatusChange={handleStatusChange}
         />
       </div>
     </div>

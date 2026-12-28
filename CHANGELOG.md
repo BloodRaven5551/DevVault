@@ -6,6 +6,10 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added `PUT /api/workspaces/:id/notes` endpoint and automatic submission logging to `submissions.json` on sample runs.
+- Enriched problem list, search, and detail APIs with `bookmarked`, `solved`, and `attempted` status flags (keeping all three concepts distinct).
+- Added `Notes` (auto-saved to `notes.json`) and `History` timeline tabs inside `WorkspaceEditorPane`, plus instant status updates after sample runs.
+- Added Bookmark toggle (`☆ Save` / `★ Saved`) and status badges to `ProblemDetailsPage` and `Saved`/`Solved` filters + solved counter to `ProblemListPage`.
 - Added workspace REST APIs: `GET /api/workspaces/:id`, `PUT /api/workspaces/:id/solution`, and `POST /api/workspaces/:id/run` (`AC` / `WA` / `TLE` / `RE` / `CE` verdicts using local `g++ -std=c++20`).
 - Added `CodeRunnerService` and `WorkspaceService` with safe `execFile`/`spawn` execution, timeouts, output caps, and temp binary cleanup.
 - Implemented `loadSolution`, `saveSolution`, `loadMetadata`, `saveMetadata`, `loadNotes`, `loadSubmissions`, and `ensureWorkspace` in `WorkspaceManager`.

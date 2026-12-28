@@ -1,6 +1,7 @@
 import { apiFetch } from "./client";
 
 export type TestVerdict = "AC" | "WA" | "TLE" | "RE" | "DONE";
+export type SubmissionVerdict = "AC" | "WA" | "TLE" | "RE" | "CE";
 
 export interface WorkspaceMetadata {
   createdAt: string;
@@ -12,13 +13,34 @@ export interface WorkspaceMetadata {
   version: number;
 }
 
+export interface WorkspaceNotes {
+  user: string;
+  insights: string[];
+}
+
+export interface SubmissionRecord {
+  id: string;
+  timestamp: string;
+  language: string;
+  verdict: SubmissionVerdict;
+  passedCount: number;
+  totalCount: number;
+  maxTimeMs: number;
+}
+
+export interface WorkspaceStatus {
+  solved: boolean;
+  attempted: boolean;
+}
+
 export interface WorkspacePayload {
   problemId: string;
   code: string;
   language: string;
   metadata: WorkspaceMetadata;
-  notes: unknown;
-  submissions: unknown[];
+  notes: WorkspaceNotes;
+  submissions: SubmissionRecord[];
+  status: WorkspaceStatus;
 }
 
 export interface TestCaseResult {
@@ -35,6 +57,8 @@ export interface RunCodeResponse {
   status: "OK" | "CE" | "COMPILER_NOT_FOUND";
   compileError?: string;
   results: TestCaseResult[];
+  submission?: SubmissionRecord;
+  submissions?: SubmissionRecord[];
 }
 
 export async function getWorkspace(problemId: string): Promise<WorkspacePayload> {
@@ -51,6 +75,16 @@ export async function saveSolution(
   return apiFetch(`/api/workspaces/${encodeURIComponent(problemId)}/solution`, {
     method: "PUT",
     body: JSON.stringify({ code, language }),
+  });
+}
+
+export async function saveNotes(
+  problemId: string,
+  notes: WorkspaceNotes
+): Promise<{ message: string; notes: WorkspaceNotes }> {
+  return apiFetch(`/api/workspaces/${encodeURIComponent(problemId)}/notes`, {
+    method: "PUT",
+    body: JSON.stringify(notes),
   });
 }
 

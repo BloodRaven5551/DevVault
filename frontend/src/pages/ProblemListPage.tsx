@@ -6,6 +6,8 @@ import type { Difficulty, Problem } from "../types/Problem";
 
 const service = new ProblemService();
 
+type FilterMode = "all" | "offline" | "saved" | "solved";
+
 function difficultyClass(difficulty: Difficulty): string {
   switch (difficulty) {
     case "Easy":
@@ -24,7 +26,7 @@ export default function ProblemListPage() {
 
   const [problems, setProblems] = useState<Problem[]>([]);
   const [query, setQuery] = useState("");
-  const [offlineOnly, setOfflineOnly] = useState(false);
+  const [filter, setFilter] = useState<FilterMode>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -59,9 +61,14 @@ export default function ProblemListPage() {
   }, [query]);
 
   const offlineCount = problems.filter((p) => Boolean(p.statement?.trim())).length;
-  const visibleProblems = offlineOnly
-    ? problems.filter((p) => Boolean(p.statement?.trim()))
-    : problems;
+  const solvedCount = problems.filter((p) => Boolean(p.solved)).length;
+
+  const visibleProblems = problems.filter((problem) => {
+    if (filter === "offline") return Boolean(problem.statement?.trim());
+    if (filter === "saved") return Boolean(problem.bookmarked);
+    if (filter === "solved") return Boolean(problem.solved);
+    return true;
+  });
 
   return (
     <div className="page-container">
@@ -81,7 +88,10 @@ export default function ProblemListPage() {
             <strong>{problems.length}</strong> problems
           </span>
           <span className="stat-pill">
-            <strong>{offlineCount}</strong> offline ready
+            <strong>{offlineCount}</strong> offline
+          </span>
+          <span className="stat-pill">
+            <strong>{solvedCount}</strong> solved
           </span>
         </div>
       </header>
@@ -95,20 +105,23 @@ export default function ProblemListPage() {
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className="filter-group">
-          <button
-            type="button"
-            className={`filter-btn ${!offlineOnly ? "active" : ""}`}
-            onClick={() => setOfflineOnly(false)}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            className={`filter-btn ${offlineOnly ? "active" : ""}`}
-            onClick={() => setOfflineOnly(true)}
-          >
-            Offline Ready
-          </button>
+          {(
+            [
+              ["all", "All"],
+              ["offline", "Offline"],
+              ["saved", "Saved"],
+              ["solved", "Solved"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`filter-btn ${filter === key ? "active" : ""}`}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -120,9 +133,13 @@ export default function ProblemListPage() {
 
       {!loading && !error && visibleProblems.length === 0 && (
         <div className="status-panel">
-          {offlineOnly
+          {filter === "offline"
             ? "No offline statements yet. Open a Codeforces problem and import it with DevVault Companion."
-            : "No matching problems found."}
+            : filter === "saved"
+              ? "No bookmarked problems yet. Open a problem and click ☆ Save."
+              : filter === "solved"
+                ? "No solved problems yet. Pass all samples on a problem to mark it Solved."
+                : "No matching problems found."}
         </div>
       )}
 
@@ -134,7 +151,9 @@ export default function ProblemListPage() {
               <article
                 key={problem.id}
                 className="problem-card"
-                onClick={() => navigate(`/problems/${encodeURIComponent(problem.id)}`)}
+                onClick={() =>
+                  navigate(`/problems/${encodeURIComponent(problem.id)}`)
+                }
               >
                 <div className="problem-card-top">
                   <div className="problem-meta-left">
@@ -150,9 +169,20 @@ export default function ProblemListPage() {
                       </span>
                     )}
                   </div>
-                  {hasStatement && (
-                    <span className="badge badge-offline">Offline</span>
-                  )}
+                  <div className="problem-meta-left">
+                    {problem.bookmarked && (
+                      <span className="badge badge-saved">★ Saved</span>
+                    )}
+                    {problem.solved && (
+                      <span className="badge badge-solved">Solved</span>
+                    )}
+                    {!problem.solved && problem.attempted && (
+                      <span className="badge badge-attempted">Attempted</span>
+                    )}
+                    {hasStatement && (
+                      <span className="badge badge-offline">Offline</span>
+                    )}
+                  </div>
                 </div>
 
                 <h2 className="problem-card-title">{problem.title}</h2>

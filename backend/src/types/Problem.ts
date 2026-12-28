@@ -34,6 +34,12 @@ export interface Problem {
   editorial?: string;
 
   lastUpdated: Date;
+
+  bookmarked?: boolean;
+
+  solved?: boolean;
+
+  attempted?: boolean;
 }
 
 export interface ImportProblemInput {
