@@ -1,8 +1,5 @@
 import type { Problem } from "../types/Problem";
-import {
-  getProblems,
-  getProblem,
-} from "../api/problems";
+import { getProblems, getProblem, searchProblems } from "../api/problems";
 
 export class ProblemService {
   async getProblems(): Promise<Problem[]> {
@@ -10,15 +7,12 @@ export class ProblemService {
   }
 
   async search(query: string): Promise<Problem[]> {
-    const problems = await this.getProblems();
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return getProblems();
+    }
 
-    return problems.filter(
-      (problem) =>
-        problem.title.toLowerCase().includes(query.toLowerCase()) ||
-        problem.tags.some((tag) =>
-          tag.toLowerCase().includes(query.toLowerCase())
-        )
-    );
+    return searchProblems(trimmed);
   }
 
   async getProblem(id: string): Promise<Problem> {

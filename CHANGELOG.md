@@ -6,6 +6,9 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added `ProblemMarkdown` component (`react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`) for offline Markdown and LaTeX rendering.
+- Upgraded `ProblemDetailsPage` to display limits, tags, rendered statement/input/output/constraints/note, side-by-side copyable sample examples, and a fallback banner for metadata-only problems.
+- Upgraded `ProblemListPage` with live debounced search (`GET /api/problems/search`), `All` / `Offline Ready` filter, and problem counters.
 - Added `POST /api/problems/import` endpoint with request validation for importing structured problems from DevVault Companion.
 - Added idempotent SQLite migrations for `url`, `time_limit`, `memory_limit`, `input_spec`, `output_spec`, `examples`, `constraints`, `note`, and `editorial`, plus provider normalization and a unique `(provider, provider_problem_id)` index.
 - Added shared `problemRowMapper` helper for `ProblemRepository` and `BookmarkRepository`.
