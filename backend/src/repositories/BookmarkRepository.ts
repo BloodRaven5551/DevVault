@@ -1,41 +1,8 @@
-import { Problem } from "../types/Problem";
+import type { Problem } from "../types/Problem";
 import * as sqlite from "../database/sqlite";
+import { mapProblemRow } from "./problemRowMapper";
 
 export class BookmarkRepository {
-  private mapRow(row: any): Problem {
-    return {
-      id: row.id,
-      provider: row.provider,
-      providerProblemId: row.provider_problem_id,
-      title: row.title,
-      difficulty: row.difficulty as Problem["difficulty"],
-      rating: row.rating,
-      tags: this.parseTags(row.tags),
-      statement: row.statement,
-
-      input: undefined,
-      output: undefined,
-      constraints: undefined,
-      editorial: undefined,
-
-      examples: [],
-
-      lastUpdated: new Date(row.last_updated),
-    };
-  }
-
-  private parseTags(tags: string | null): string[] {
-    if (!tags) {
-      return [];
-    }
-
-    try {
-      return JSON.parse(tags);
-    } catch {
-      return [];
-    }
-  }
-
   /**
    * Add a bookmark.
    */
@@ -94,6 +61,6 @@ export class BookmarkRepository {
       `
     );
 
-    return rows.map((row) => this.mapRow(row));
+    return rows.map((row) => mapProblemRow(row));
   }
 }

@@ -2,60 +2,47 @@
 
 ## Database Engine
 
-SQLite
+SQLite (`backend/database/devvault.db`)
 
-## Database Location
+## Initialization & Migrations
 
-backend/database/devvault.db
+`initializeDatabase()` returns a `Promise` that runs before the HTTP server starts listening. On startup it:
 
-## Purpose
+1. Applies `schema.sql` (`CREATE TABLE IF NOT EXISTS ...`).
+2. Runs idempotent `ALTER TABLE` migrations for missing `problems` columns.
+3. Normalizes `problems.provider` to lowercase.
+4. Creates a unique index `idx_provider_problem` on `(provider, provider_problem_id)`.
 
-The database stores local application data to support:
+## Tables
 
-- Offline access
-- Fast search
-- Local caching
-- Bookmarks
-- Notes
-- Future synchronization
+### `problems`
 
-## Initial Structure
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `TEXT PRIMARY KEY` | New imports use `<provider>-<providerProblemId>`; legacy IDs are preserved |
+| `provider` | `TEXT NOT NULL` | Lowercase provider key (e.g. `codeforces`) |
+| `provider_problem_id` | `TEXT NOT NULL` | Unique per provider |
+| `title` | `TEXT NOT NULL` | Problem title |
+| `url` | `TEXT` | Canonical problem URL |
+| `difficulty` | `TEXT` | `Easy`, `Medium`, `Hard`, or `Unrated` |
+| `rating` | `INTEGER` | Optional numeric rating |
+| `tags` | `TEXT` | JSON array of strings |
+| `time_limit` | `TEXT` | e.g. `1 second` |
+| `memory_limit` | `TEXT` | e.g. `256 megabytes` |
+| `statement` | `TEXT` | Problem description (Markdown + LaTeX) |
+| `input_spec` | `TEXT` | Input format specification |
+| `output_spec` | `TEXT` | Output format specification |
+| `examples` | `TEXT` | JSON array of `{ input, output, explanation? }` |
+| `constraints` | `TEXT` | Optional constraints |
+| `note` | `TEXT` | Optional problem note / explanations |
+| `editorial` | `TEXT` | Optional editorial |
+| `last_updated` | `DATETIME` | Auto-updated timestamp |
 
-The first implementation focuses on storing programming problems.
+### `bookmarks`
 
-Additional tables will be introduced as new features are implemented.
-
-Automatic initialization on startup
+- `problem_id` (`TEXT PRIMARY KEY`, FK → `problems.id` `ON DELETE CASCADE`)
+- `created_at` (`DATETIME`)
 
 ## Repository Layer
 
-All SQL operations are centralized in repositories.
-
-Repositories abstract the underlying database engine from the service layer, allowing future changes to the storage implementation without affecting business logic.
-
-## Cache Flow
-
-Request
-    │
-    ▼
-ProblemService
-    │
-    ├── Cached? ── Yes ─► SQLite
-    │
-    └── No
-          │
-          ▼
-  Codeforces Provider
-          │
-          ▼
-      Save to SQLite
-          │
-          ▼
-      Return Results
-
-## bookmarks
----------
-problem_id
-created_at
-
-- It references problems.id
+All SQL access stays in repositories (`ProblemRepository`, `BookmarkRepository`), sharing `problemRowMapper.ts`. Both provider refreshes (`upsertMetadataAll`) and Companion imports (`upsertProblem`) are non-destructive and preserve bookmarks and existing problem data.

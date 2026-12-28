@@ -1,40 +1,50 @@
 import type { Provider } from "../shared/Provider";
-import type { Problem } from "../../types/Problem";
+import type { Difficulty, Problem } from "../../types/Problem";
 import type {
   CodeforcesProblem,
   CodeforcesResponse,
 } from "./types";
 
+function mapRatingToDifficulty(rating?: number): Difficulty {
+  if (rating === undefined) {
+    return "Unrated";
+  }
+
+  if (rating < 1200) {
+    return "Easy";
+  }
+
+  if (rating < 1800) {
+    return "Medium";
+  }
+
+  return "Hard";
+}
+
 export class CodeforcesProvider implements Provider {
-  readonly name = "Codeforces";
+  readonly name = "codeforces";
 
   async sync(): Promise<void> {
     return;
   }
 
   private mapProblem(problem: CodeforcesProblem): Problem {
-    return {
-      id: `${problem.contestId}${problem.index}`,
-      provider: "Codeforces",
-      providerProblemId: `${problem.contestId}${problem.index}`,
-      title: problem.name,
+    const providerProblemId = `${problem.contestId}${problem.index}`;
 
-      difficulty:
-        (problem.rating ?? 0) < 1200
-          ? "Easy"
-          : (problem.rating ?? 0) < 1800
-          ? "Medium"
-          : "Hard",
+    return {
+      id: `codeforces-${providerProblemId}`,
+      provider: "codeforces",
+      providerProblemId,
+      title: problem.name,
+      url: `https://codeforces.com/problemset/problem/${problem.contestId}/${problem.index}`,
+
+      difficulty: mapRatingToDifficulty(problem.rating),
 
       rating: problem.rating,
       tags: problem.tags,
 
       statement: "",
-      input: "",
-      output: "",
       examples: [],
-      constraints: "",
-      editorial: "",
       lastUpdated: new Date(),
     };
   }
@@ -46,6 +56,7 @@ export class CodeforcesProvider implements Provider {
 
     const data: CodeforcesResponse = await response.json();
 
+    // Kept to 50 until pagination is added in Phase 3
     return data.result.problems
       .slice(0, 50)
       .map((problem) => this.mapProblem(problem));
@@ -54,7 +65,11 @@ export class CodeforcesProvider implements Provider {
   async getProblem(id: string): Promise<Problem | null> {
     const problems = await this.getProblems();
 
-    return problems.find((p) => p.id === id) ?? null;
+    return (
+      problems.find(
+        (p) => p.id === id || p.providerProblemId === id
+      ) ?? null
+    );
   }
 
   async search(query: string): Promise<Problem[]> {

@@ -6,6 +6,10 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added `POST /api/problems/import` endpoint with request validation for importing structured problems from DevVault Companion.
+- Added idempotent SQLite migrations for `url`, `time_limit`, `memory_limit`, `input_spec`, `output_spec`, `examples`, `constraints`, `note`, and `editorial`, plus provider normalization and a unique `(provider, provider_problem_id)` index.
+- Added shared `problemRowMapper` helper for `ProblemRepository` and `BookmarkRepository`.
+- Added `WorkspaceManager.updateProblemSnapshot()` to refresh `problem.json` without touching user files.
 - Introduced React Router for frontend navigation.
 - Added Problem Details page.
 - Made problem cards clickable.
@@ -15,6 +19,10 @@ All notable changes to DevVault will be documented here.
 
 ## Changed
 
+- Removed Playwright browser startup from `backend/src/index.ts`, bound server to `127.0.0.1`, tightened CORS to local/extension origins, and raised JSON body limit to `2mb`.
+- Fixed `initializeDatabase()` to return a real `Promise` and resolve `schema.sql` / workspace templates cleanly in both `src` and `dist` builds.
+- Changed `ProblemService.refreshProblems()` to perform non-destructive metadata upserts instead of deleting all problems and cascading bookmarks.
+- Fixed unrated Codeforces problems mapping to `"Unrated"` instead of `"Easy"`, and standardized provider name to lowercase `"codeforces"`.
 - Refactored frontend into page-based architecture.
 - Moved frontend into its own standalone Vite project.
 

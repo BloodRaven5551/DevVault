@@ -4,11 +4,20 @@ CREATE TABLE IF NOT EXISTS problems (
     provider_problem_id TEXT NOT NULL,
 
     title TEXT NOT NULL,
+    url TEXT,
     difficulty TEXT,
     rating INTEGER,
 
     tags TEXT,
+    time_limit TEXT,
+    memory_limit TEXT,
     statement TEXT,
+    input_spec TEXT,
+    output_spec TEXT,
+    examples TEXT,
+    constraints TEXT,
+    note TEXT,
+    editorial TEXT,
 
     last_updated DATETIME DEFAULT CURRENT_TIMESTAMP
 );

@@ -1,7 +1,66 @@
 import { Request, Response } from "express";
 import { ProblemService } from "../../services/ProblemService";
+import type { Example, ImportProblemInput } from "../../types/Problem";
 
 const service = new ProblemService();
+
+function isValidExamples(value: unknown): value is Example[] {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+
+  return value.every(
+    (item) =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as Example).input === "string" &&
+      typeof (item as Example).output === "string"
+  );
+}
+
+function validateImportBody(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) {
+    return "Request body must be a JSON object.";
+  }
+
+  const data = body as Partial<ImportProblemInput>;
+
+  if (typeof data.provider !== "string" || !data.provider.trim()) {
+    return "Missing or invalid 'provider'.";
+  }
+
+  if (
+    typeof data.providerProblemId !== "string" ||
+    !data.providerProblemId.trim()
+  ) {
+    return "Missing or invalid 'providerProblemId'.";
+  }
+
+  if (typeof data.title !== "string" || !data.title.trim()) {
+    return "Missing or invalid 'title'.";
+  }
+
+  if (typeof data.statement !== "string" || !data.statement.trim()) {
+    return "Missing or invalid 'statement'.";
+  }
+
+  if (data.examples !== undefined && !isValidExamples(data.examples)) {
+    return "Invalid 'examples' array. Each example must have string 'input' and 'output'.";
+  }
+
+  if (
+    data.tags !== undefined &&
+    (!Array.isArray(data.tags) || data.tags.some((t) => typeof t !== "string"))
+  ) {
+    return "Invalid 'tags' array.";
+  }
+
+  if (data.rating !== undefined && typeof data.rating !== "number") {
+    return "Invalid 'rating'. Expected a number.";
+  }
+
+  return null;
+}
 
 export async function getProblems(_req: Request, res: Response) {
   try {
@@ -28,6 +87,34 @@ export async function refreshProblems(_req: Request, res: Response) {
 
     res.status(500).json({
       error: "Failed to refresh problem cache.",
+    });
+  }
+}
+
+export async function importProblem(req: Request, res: Response) {
+  try {
+    const validationError = validateImportBody(req.body);
+
+    if (validationError) {
+      return res.status(400).json({
+        error: validationError,
+      });
+    }
+
+    const result = await service.importProblem(req.body as ImportProblemInput);
+
+    res.status(result.created ? 201 : 200).json({
+      message: result.created
+        ? "Problem imported successfully."
+        : "Problem updated successfully.",
+      created: result.created,
+      problem: result.problem,
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Failed to import problem.",
     });
   }
 }

@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   getProblems,
   getProblem,
+  importProblem,
   refreshProblems,
   searchProblems,
 } from "../controllers/problemController";
@@ -12,8 +13,10 @@ router.get("/", getProblems);
 
 router.get("/search", searchProblems);
 
-router.get("/:id", getProblem);
-
 router.post("/refresh", refreshProblems);
+
+router.post("/import", importProblem);
+
+router.get("/:id", getProblem);
 
 export default router;

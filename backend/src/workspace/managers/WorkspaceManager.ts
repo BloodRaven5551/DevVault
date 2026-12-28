@@ -27,7 +27,7 @@ export class WorkspaceManager {
     public getWorkspacePath(problem: Problem): string {
         return path.join(
             WORKSPACE_ROOT,
-            problem.provider,
+            problem.provider.toLowerCase(),
             problem.providerProblemId
         );
     }
@@ -58,6 +58,17 @@ export class WorkspaceManager {
         await this.createSubmissionHistory(workspaceDirectory);
 
         await this.createMetadata(workspaceDirectory);
+        await this.createProblemSnapshot(problem, workspaceDirectory);
+    }
+
+    /**
+     * Updates only problem.json without touching user solution, notes,
+     * metadata, or submission history.
+     */
+    public async updateProblemSnapshot(problem: Problem): Promise<void> {
+        const workspaceDirectory = this.getWorkspacePath(problem);
+
+        await this.fileManager.createDirectory(workspaceDirectory);
         await this.createProblemSnapshot(problem, workspaceDirectory);
     }
 
@@ -187,7 +198,7 @@ export class WorkspaceManager {
     }
 
     /**
-     * Creates problem.json.
+     * Creates or overwrites problem.json.
      */
     private async createProblemSnapshot(
         problem: Problem,

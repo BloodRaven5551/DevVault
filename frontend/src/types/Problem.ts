@@ -7,11 +7,17 @@ export interface Problem {
 
   title: string;
 
+  url?: string;
+
   difficulty: Difficulty;
 
   rating?: number;
 
   tags: string[];
+
+  timeLimit?: string;
+
+  memoryLimit?: string;
 
   statement: string;
 
@@ -22,6 +28,8 @@ export interface Problem {
   examples: Example[];
 
   constraints?: string;
+
+  note?: string;
 
   editorial?: string;
 
