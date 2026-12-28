@@ -48,3 +48,19 @@ Adds a bookmark for a problem ID.
 ## DELETE /api/bookmarks/:id
 
 Removes a bookmark for a problem ID.
+
+## GET /api/workspaces/:id
+
+Returns the problem's local workspace files (`code`, `language`, `metadata`, `notes`, `submissions`). Automatically creates missing starter files.
+
+## PUT /api/workspaces/:id/solution
+
+Saves `{ code, language? }` to `solution.cpp` and updates `metadata.json` (`lastEdited`, `language`).
+
+## POST /api/workspaces/:id/run
+
+Compiles `solution.cpp` locally with `g++ -std=c++20 -O2 -pipe` and executes either:
+- `mode: "samples"` — runs all imported `examples` and returns `AC` / `WA` / `TLE` / `RE` verdicts with `timeMs`, expected output, and actual output.
+- `mode: "custom"` — runs `customInput` and returns `DONE` / `TLE` / `RE` with stdout, stderr, and `timeMs`.
+
+Returns `status: "CE"` with `compileError` on compilation errors, or `status: "COMPILER_NOT_FOUND"` if `g++` is unavailable.

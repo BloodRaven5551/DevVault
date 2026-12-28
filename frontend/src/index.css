@@ -530,3 +530,359 @@ a:hover {
   text-decoration: none;
   opacity: 0.92;
 }
+
+/* Split-Pane IDE Workspace */
+.workspace-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.workspace-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.workspace-topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.workspace-topbar-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.statement-pane {
+  overflow-y: auto;
+  padding: 1.15rem 1.25rem 3rem;
+  border-right: 1px solid var(--border);
+}
+
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #141720;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.editor-file-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.file-badge {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lang-pill {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.save-status {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.save-saved {
+  color: #86efac;
+}
+
+.save-unsaved,
+.save-saving {
+  color: #fcd34d;
+}
+
+.save-error {
+  color: #fca5a5;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-ghost,
+.btn-run {
+  border-radius: 7px;
+  padding: 0.38rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.btn-run {
+  background: #22c55e;
+  color: #07130b;
+}
+
+.btn-run:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-ghost:disabled,
+.btn-run:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.monaco-wrapper {
+  flex: 1;
+  min-height: 220px;
+}
+
+.runner-panel {
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.runner-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.runner-tab {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.runner-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.runner-summary {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.runner-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 0.9rem;
+}
+
+.runner-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.custom-input {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  margin-bottom: 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  padding: 0.55rem 0.7rem;
+  outline: none;
+}
+
+.custom-input:focus {
+  border-color: var(--accent);
+}
+
+.inline-error {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.8rem;
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.compile-error-box {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  color: #fca5a5;
+  font-size: 0.82rem;
+}
+
+.compile-error-box pre {
+  margin: 0.45rem 0 0;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.result-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-inset);
+}
+
+.result-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+}
+
+.result-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.result-time {
+  margin-left: auto;
+  font-size: 0.76rem;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.verdict {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  font-family: var(--mono);
+}
+
+.verdict-ac {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+.verdict-fail {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.verdict-tle {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+.verdict-done {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.result-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.result-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.result-card pre {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 5px;
+  background: #0d1016;
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.result-stderr {
+  margin-top: 0.45rem;
+}
+
+@media (max-width: 960px) {
+  .workspace-shell {
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspace-split {
+    grid-template-columns: 1fr;
+  }
+
+  .statement-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .monaco-wrapper {
+    height: 380px;
+  }
+}

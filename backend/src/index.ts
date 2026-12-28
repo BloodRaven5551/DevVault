@@ -3,6 +3,7 @@ import cors from "cors";
 
 import problemRoutes from "./api/routes/problemRoutes";
 import bookmarkRoutes from "./api/routes/bookmarkRoutes";
+import workspaceRoutes from "./api/routes/workspaceRoutes";
 
 import { initializeDatabase } from "./database/init";
 
@@ -42,6 +43,7 @@ async function bootstrap() {
 
     app.use("/api/problems", problemRoutes);
     app.use("/api/bookmarks", bookmarkRoutes);
+    app.use("/api/workspaces", workspaceRoutes);
 
     app.get("/", (_req, res) => {
       res.json({

@@ -6,6 +6,11 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added workspace REST APIs: `GET /api/workspaces/:id`, `PUT /api/workspaces/:id/solution`, and `POST /api/workspaces/:id/run` (`AC` / `WA` / `TLE` / `RE` / `CE` verdicts using local `g++ -std=c++20`).
+- Added `CodeRunnerService` and `WorkspaceService` with safe `execFile`/`spawn` execution, timeouts, output caps, and temp binary cleanup.
+- Implemented `loadSolution`, `saveSolution`, `loadMetadata`, `saveMetadata`, `loadNotes`, `loadSubmissions`, and `ensureWorkspace` in `WorkspaceManager`.
+- Added default C++20 starter template in `backend/src/workspace/templates/solution.cpp`.
+- Added split-pane Monaco Editor workspace and sample/custom test runner panel to `ProblemDetailsPage` with debounced auto-save and `Ctrl+S`.
 - Added `ProblemMarkdown` component (`react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`) for offline Markdown and LaTeX rendering.
 - Upgraded `ProblemDetailsPage` to display limits, tags, rendered statement/input/output/constraints/note, side-by-side copyable sample examples, and a fallback banner for metadata-only problems.
 - Upgraded `ProblemListPage` with live debounced search (`GET /api/problems/search`), `All` / `Offline Ready` filter, and problem counters.

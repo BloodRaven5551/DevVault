@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import { ProblemMarkdown } from "../components/ProblemMarkdown";
+import { WorkspaceEditorPane } from "../components/WorkspaceEditorPane";
 import { ProblemService } from "../services/ProblemService";
 import type { Difficulty, Problem } from "../types/Problem";
 
@@ -93,12 +94,18 @@ export default function ProblemDetailsPage() {
   const hasStatement = Boolean(problem.statement?.trim());
 
   return (
-    <div className="page-container">
-      <nav className="details-nav">
+    <div className="workspace-shell">
+      <nav className="workspace-topbar">
         <Link to="/" className="back-link">
           ← Back to Problems
         </Link>
-        {problem.url && (
+        <div className="workspace-topbar-center">
+          <span className="provider-id">
+            {problem.provider} · {problem.providerProblemId}
+          </span>
+          <span className="workspace-topbar-title">{problem.title}</span>
+        </div>
+        {problem.url ? (
           <a
             href={problem.url}
             target="_blank"
@@ -107,140 +114,155 @@ export default function ProblemDetailsPage() {
           >
             Open on {problem.provider} ↗
           </a>
+        ) : (
+          <span />
         )}
       </nav>
 
-      <header className="details-header-card">
-        <div className="problem-meta-left">
-          <span className="provider-id">
-            {problem.provider} · {problem.providerProblemId}
-          </span>
-          <span className={difficultyClass(problem.difficulty)}>
-            {problem.difficulty}
-          </span>
-          {problem.rating !== undefined && (
-            <span className="badge badge-rating">{problem.rating}</span>
-          )}
-          {hasStatement && <span className="badge badge-offline">Offline</span>}
-        </div>
-
-        <h1 className="details-title">{problem.title}</h1>
-
-        {(problem.timeLimit || problem.memoryLimit) && (
-          <div className="limits-row">
-            {problem.timeLimit && (
-              <span>
-                Time limit: <strong>{problem.timeLimit}</strong>
+      <div className="workspace-split">
+        <div className="statement-pane">
+          <header className="details-header-card">
+            <div className="problem-meta-left">
+              <span className="provider-id">
+                {problem.provider} · {problem.providerProblemId}
               </span>
+              <span className={difficultyClass(problem.difficulty)}>
+                {problem.difficulty}
+              </span>
+              {problem.rating !== undefined && (
+                <span className="badge badge-rating">{problem.rating}</span>
+              )}
+              {hasStatement && (
+                <span className="badge badge-offline">Offline</span>
+              )}
+            </div>
+
+            <h1 className="details-title">{problem.title}</h1>
+
+            {(problem.timeLimit || problem.memoryLimit) && (
+              <div className="limits-row">
+                {problem.timeLimit && (
+                  <span>
+                    Time limit: <strong>{problem.timeLimit}</strong>
+                  </span>
+                )}
+                {problem.memoryLimit && (
+                  <span>
+                    Memory limit: <strong>{problem.memoryLimit}</strong>
+                  </span>
+                )}
+              </div>
             )}
-            {problem.memoryLimit && (
-              <span>
-                Memory limit: <strong>{problem.memoryLimit}</strong>
-              </span>
-            )}
-          </div>
-        )}
 
-        {problem.tags.length > 0 && (
-          <div className="tag-list">
-            {problem.tags.map((tag) => (
-              <span key={tag} className="tag-chip">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </header>
-
-      {!hasStatement ? (
-        <section className="section-card">
-          <h2 className="section-title">Statement not imported yet</h2>
-          <p className="app-subtitle">
-            Only metadata is currently cached for this problem. Open it in
-            Chrome and click <strong>Import to DevVault</strong> in DevVault
-            Companion to save the full statement and examples offline.
-          </p>
-          {problem.url && (
-            <a
-              href={problem.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-link"
-            >
-              Open on {problem.provider} ↗
-            </a>
-          )}
-        </section>
-      ) : (
-        <>
-          <section className="section-card">
-            <h2 className="section-title">Problem Statement</h2>
-            <ProblemMarkdown content={problem.statement} />
-          </section>
-
-          {problem.input && (
-            <section className="section-card">
-              <h2 className="section-title">Input</h2>
-              <ProblemMarkdown content={problem.input} />
-            </section>
-          )}
-
-          {problem.output && (
-            <section className="section-card">
-              <h2 className="section-title">Output</h2>
-              <ProblemMarkdown content={problem.output} />
-            </section>
-          )}
-
-          {problem.examples.length > 0 && (
-            <section className="section-card">
-              <h2 className="section-title">Examples</h2>
-              <div className="examples-list">
-                {problem.examples.map((example, index) => (
-                  <div key={index} className="example-card">
-                    <div className="example-header">Example {index + 1}</div>
-                    <div className="example-grid">
-                      <div className="example-pane">
-                        <div className="example-pane-header">
-                          <span>Input</span>
-                          <CopyButton value={example.input} />
-                        </div>
-                        <pre className="example-pre">{example.input}</pre>
-                      </div>
-                      <div className="example-pane">
-                        <div className="example-pane-header">
-                          <span>Output</span>
-                          <CopyButton value={example.output} />
-                        </div>
-                        <pre className="example-pre">{example.output}</pre>
-                      </div>
-                    </div>
-                    {example.explanation && (
-                      <div className="example-explanation">
-                        <ProblemMarkdown content={example.explanation} />
-                      </div>
-                    )}
-                  </div>
+            {problem.tags.length > 0 && (
+              <div className="tag-list">
+                {problem.tags.map((tag) => (
+                  <span key={tag} className="tag-chip">
+                    {tag}
+                  </span>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </header>
 
-          {problem.constraints && (
+          {!hasStatement ? (
             <section className="section-card">
-              <h2 className="section-title">Constraints</h2>
-              <ProblemMarkdown content={problem.constraints} />
+              <h2 className="section-title">Statement not imported yet</h2>
+              <p className="app-subtitle">
+                Only metadata is currently cached for this problem. Open it in
+                Chrome and click <strong>Import to DevVault</strong> in DevVault
+                Companion to save the full statement and examples offline.
+              </p>
+              {problem.url && (
+                <a
+                  href={problem.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-link"
+                >
+                  Open on {problem.provider} ↗
+                </a>
+              )}
             </section>
-          )}
+          ) : (
+            <>
+              <section className="section-card">
+                <h2 className="section-title">Problem Statement</h2>
+                <ProblemMarkdown content={problem.statement} />
+              </section>
 
-          {problem.note && (
-            <section className="section-card">
-              <h2 className="section-title">Note</h2>
-              <ProblemMarkdown content={problem.note} />
-            </section>
+              {problem.input && (
+                <section className="section-card">
+                  <h2 className="section-title">Input</h2>
+                  <ProblemMarkdown content={problem.input} />
+                </section>
+              )}
+
+              {problem.output && (
+                <section className="section-card">
+                  <h2 className="section-title">Output</h2>
+                  <ProblemMarkdown content={problem.output} />
+                </section>
+              )}
+
+              {problem.examples.length > 0 && (
+                <section className="section-card">
+                  <h2 className="section-title">Examples</h2>
+                  <div className="examples-list">
+                    {problem.examples.map((example, index) => (
+                      <div key={index} className="example-card">
+                        <div className="example-header">
+                          Example {index + 1}
+                        </div>
+                        <div className="example-grid">
+                          <div className="example-pane">
+                            <div className="example-pane-header">
+                              <span>Input</span>
+                              <CopyButton value={example.input} />
+                            </div>
+                            <pre className="example-pre">{example.input}</pre>
+                          </div>
+                          <div className="example-pane">
+                            <div className="example-pane-header">
+                              <span>Output</span>
+                              <CopyButton value={example.output} />
+                            </div>
+                            <pre className="example-pre">{example.output}</pre>
+                          </div>
+                        </div>
+                        {example.explanation && (
+                          <div className="example-explanation">
+                            <ProblemMarkdown content={example.explanation} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {problem.constraints && (
+                <section className="section-card">
+                  <h2 className="section-title">Constraints</h2>
+                  <ProblemMarkdown content={problem.constraints} />
+                </section>
+              )}
+
+              {problem.note && (
+                <section className="section-card">
+                  <h2 className="section-title">Note</h2>
+                  <ProblemMarkdown content={problem.note} />
+                </section>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+
+        <WorkspaceEditorPane
+          problemId={problem.id}
+          sampleCount={problem.examples.length}
+        />
+      </div>
     </div>
   );
 }

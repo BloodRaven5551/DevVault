@@ -1,0 +1,96 @@
+import { Request, Response } from "express";
+import { WorkspaceService } from "../../services/WorkspaceService";
+
+const service = new WorkspaceService();
+
+export async function getWorkspace(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const workspace = await service.getWorkspace(req.params.id);
+
+    if (!workspace) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+
+    res.json(workspace);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to load workspace." });
+  }
+}
+
+export async function saveSolution(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { code, language } = req.body ?? {};
+
+    if (typeof code !== "string") {
+      return res.status(400).json({ error: "Missing or invalid 'code'." });
+    }
+
+    if (language !== undefined && typeof language !== "string") {
+      return res.status(400).json({ error: "Invalid 'language'." });
+    }
+
+    const metadata = await service.saveSolution(req.params.id, code, language);
+
+    if (!metadata) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+
+    res.json({
+      message: "Solution saved.",
+      metadata,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to save solution." });
+  }
+}
+
+export async function runSolution(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { code, mode, customInput, timeoutMs } = req.body ?? {};
+
+    if (mode !== "samples" && mode !== "custom") {
+      return res
+        .status(400)
+        .json({ error: "Invalid 'mode'. Expected 'samples' or 'custom'." });
+    }
+
+    if (code !== undefined && typeof code !== "string") {
+      return res.status(400).json({ error: "Invalid 'code'." });
+    }
+
+    if (customInput !== undefined && typeof customInput !== "string") {
+      return res.status(400).json({ error: "Invalid 'customInput'." });
+    }
+
+    if (timeoutMs !== undefined && typeof timeoutMs !== "number") {
+      return res.status(400).json({ error: "Invalid 'timeoutMs'." });
+    }
+
+    const result = await service.runSolution(req.params.id, {
+      code,
+      mode,
+      customInput,
+      timeoutMs,
+    });
+
+    if (!result) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+
+    res.json(result);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to execute solution." });
+  }
+}
