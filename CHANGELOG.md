@@ -6,6 +6,10 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added `settings` and `external_submissions` SQLite tables for offline Codeforces handle sync history.
+- Added `AnalyticsRepository`, `CodeforcesSyncService` (official `user.info` + `user.status` APIs), and `AnalyticsService` merging local runs and synced Codeforces history.
+- Added Bayesian-smoothed weak-tag scoring and rating-targeted practice problem recommendations (`GET /api/analytics`, `POST /api/analytics/sync`).
+- Added `/analytics` dashboard page with KPIs, rating distribution chart, verdict breakdown, 30-day activity strip, recommended next problems, and sortable Tag Mastery table.
 - Added `PUT /api/workspaces/:id/notes` endpoint and automatic submission logging to `submissions.json` on sample runs.
 - Enriched problem list, search, and detail APIs with `bookmarked`, `solved`, and `attempted` status flags (keeping all three concepts distinct).
 - Added `Notes` (auto-saved to `notes.json`) and `History` timeline tabs inside `WorkspaceEditorPane`, plus instant status updates after sample runs.

@@ -37,3 +37,29 @@ CREATE TABLE IF NOT EXISTS bookmarks (
 
 CREATE INDEX IF NOT EXISTS idx_bookmarks_created_at
 ON bookmarks(created_at);
+
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+
+CREATE TABLE IF NOT EXISTS external_submissions (
+    id INTEGER PRIMARY KEY,
+    handle TEXT NOT NULL,
+    provider TEXT NOT NULL DEFAULT 'codeforces',
+    provider_problem_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    rating INTEGER,
+    tags TEXT,
+    verdict TEXT NOT NULL,
+    programming_language TEXT,
+    submitted_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_external_submissions_handle
+ON external_submissions(LOWER(handle));
+
+CREATE INDEX IF NOT EXISTS idx_external_submissions_submitted_at
+ON external_submissions(submitted_at DESC);

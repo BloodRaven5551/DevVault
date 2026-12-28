@@ -68,3 +68,13 @@ Compiles `solution.cpp` locally with `g++ -std=c++20 -O2 -pipe` and executes eit
 - `mode: "custom"` — runs `customInput` and returns `DONE` / `TLE` / `RE` with stdout, stderr, and `timeMs`.
 
 Returns `status: "CE"` with `compileError` on compilation errors, or `status: "COMPILER_NOT_FOUND"` if `g++` is unavailable.
+
+## GET /api/analytics
+
+Returns offline-capable analytics combining local workspace submissions and synced Codeforces history: KPIs, rating distribution, verdict breakdown, 30-day activity, Bayesian-smoothed tag mastery / weakness scores, and top 5 recommended next problems.
+
+## POST /api/analytics/sync
+
+Body: `{ "handle": "<codeforces_handle>" }`
+
+Fetches user info and up to 1,000 recent submissions from the official Codeforces API (`user.info` + `user.status`), caches them locally in SQLite, and returns the updated analytics snapshot.

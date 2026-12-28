@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { ProblemService } from "../services/ProblemService";
 import type { Difficulty, Problem } from "../types/Problem";
@@ -93,6 +93,9 @@ export default function ProblemListPage() {
           <span className="stat-pill">
             <strong>{solvedCount}</strong> solved
           </span>
+          <Link to="/analytics" className="analytics-nav-btn">
+            Analytics
+          </Link>
         </div>
       </header>
 

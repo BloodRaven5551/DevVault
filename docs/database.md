@@ -43,6 +43,24 @@ SQLite (`backend/database/devvault.db`)
 - `problem_id` (`TEXT PRIMARY KEY`, FK → `problems.id` `ON DELETE CASCADE`)
 - `created_at` (`DATETIME`)
 
+### `settings`
+
+- `key` (`TEXT PRIMARY KEY`) — e.g. `codeforces_handle`, `codeforces_profile`, `codeforces_last_sync`
+- `value` (`TEXT NOT NULL`)
+
+### `external_submissions`
+
+- `id` (`INTEGER PRIMARY KEY`) — official Codeforces submission ID
+- `handle` (`TEXT NOT NULL`)
+- `provider` (`TEXT NOT NULL`)
+- `provider_problem_id` (`TEXT NOT NULL`)
+- `title` (`TEXT NOT NULL`)
+- `rating` (`INTEGER`)
+- `tags` (`TEXT` JSON array)
+- `verdict` (`TEXT NOT NULL`)
+- `programming_language` (`TEXT`)
+- `submitted_at` (`INTEGER NOT NULL` Unix seconds)
+
 ## Repository Layer
 
 All SQL access stays in repositories (`ProblemRepository`, `BookmarkRepository`), sharing `problemRowMapper.ts`. Both provider refreshes (`upsertMetadataAll`) and Companion imports (`upsertProblem`) are non-destructive and preserve bookmarks and existing problem data.
