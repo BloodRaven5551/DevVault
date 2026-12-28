@@ -1,13 +1,50 @@
+import { ProblemRepository } from "../repositories/ProblemRepository";
 import {
   CollectionRepository,
   type CollectionSummary,
 } from "../repositories/CollectionRepository";
 import type { Problem } from "../types/Problem";
+import { BuiltInPackService } from "./BuiltInPackService";
 import { QueueService } from "./QueueService";
 
 export class CollectionService {
   private readonly repository = new CollectionRepository();
+  private readonly problemRepository = new ProblemRepository();
+  private readonly builtInPackService = new BuiltInPackService();
   private readonly queueService = new QueueService();
+
+  listTemplates() {
+    return this.builtInPackService.listTemplates();
+  }
+
+  async installTemplate(templateId: string) {
+    return this.builtInPackService.installTemplate(templateId);
+  }
+
+  async addByFilter(
+    collectionId: number,
+    filter: {
+      q?: string;
+      provider?: string;
+      minRating?: number;
+      maxRating?: number;
+      offlineOnly?: boolean;
+      savedOnly?: boolean;
+      limit?: number;
+    }
+  ): Promise<{ addedCount: number }> {
+    const limit = Math.min(100, Math.max(1, filter.limit ?? 25));
+    const catalog = await this.problemRepository.getCatalog({
+      ...filter,
+      page: 1,
+      limit,
+    });
+    await this.repository.addProblems(
+      collectionId,
+      catalog.items.map((p) => p.id)
+    );
+    return { addedCount: catalog.items.length };
+  }
 
   async list(): Promise<CollectionSummary[]> {
     return this.repository.list();

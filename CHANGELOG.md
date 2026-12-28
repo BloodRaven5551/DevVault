@@ -6,6 +6,8 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added 5 curated built-in Study Plans (`CP Starter 50`, `Core DSA & DP 50`, `Classic 75 Mix`, `AtCoder ABC Practice 40`, and adaptive `Weak-Tag Booster 20`) with one-click `Install Pack` and `Install & Queue` buttons on `/packs`.
+- Added inline `+ Pack` dropdown on every problem card and `+ Pack from Filter` bulk button on `ProblemListPage` (`POST /api/collections/:id/from-filter`).
 - Added 16-language registry (`backend/src/config/languages.ts`) supporting C++20, C17, Python 3, PyPy 3, JavaScript (Node), TypeScript (Node), Java, Kotlin, Rust, Go, C#, Ruby, PHP, Perl, Dart, and Haskell with live runtime detection (`GET /api/workspaces/languages`).
 - Generalized `CodeRunnerService` and `WorkspaceManager` so every language stores its own file (`solution.cpp`, `solution.py`, `Main.java`, etc.) and compiles/runs safely in an isolated temp dir.
 - Added Study Packs / Collections (`collections` + `collection_items` SQLite tables, `/api/collections`, `/packs` page, `+ Pack` dropdown on `ProblemDetailsPage`, and one-click `Queue Missing`).

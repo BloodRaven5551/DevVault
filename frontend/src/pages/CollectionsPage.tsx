@@ -4,10 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   createCollection,
   deleteCollection,
+  getBuiltInTemplates,
   getCollectionDetails,
   getCollections,
+  installBuiltInTemplate,
   queueCollectionMissing,
   removeProblemFromCollection,
+  type BuiltInPackTemplate,
   type CollectionSummary,
 } from "../api/collections";
 import type { Problem } from "../types/Problem";
@@ -15,11 +18,13 @@ import type { Problem } from "../types/Problem";
 export default function CollectionsPage() {
   const navigate = useNavigate();
 
+  const [templates, setTemplates] = useState<BuiltInPackTemplate[]>([]);
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedProblems, setSelectedProblems] = useState<Problem[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [installingId, setInstallingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -54,6 +59,9 @@ export default function CollectionsPage() {
   }
 
   useEffect(() => {
+    void getBuiltInTemplates()
+      .then((list) => setTemplates(list))
+      .catch(() => {});
     void refreshList(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -65,6 +73,30 @@ export default function CollectionsPage() {
       setSelectedProblems([]);
     }
   }, [selectedId]);
+
+  async function handleInstallTemplate(
+    templateId: string,
+    autoQueue: boolean
+  ) {
+    setInstallingId(templateId);
+    setNotice("");
+    setError("");
+    try {
+      const res = await installBuiltInTemplate(templateId);
+      let msg = res.message;
+      if (autoQueue) {
+        const queued = await queueCollectionMissing(res.collection.id);
+        msg = `${msg} ${queued.message}`;
+      }
+      setNotice(msg);
+      setSelectedId(res.collection.id);
+      await refreshList(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to install pack.");
+    } finally {
+      setInstallingId(null);
+    }
+  }
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -139,17 +171,68 @@ export default function CollectionsPage() {
         <div>
           <h1 className="app-title">Study Packs</h1>
           <p className="app-subtitle">
-            Organize problems into named offline packs (e.g. "Train Trip DP")
-            and queue missing statements in one click.
+            Install curated 40/50/75-problem roadmaps in one click, or build
+            custom packs directly from catalog filters.
           </p>
         </div>
       </header>
+
+      {notice && <div className="analytics-notice notice-ok">{notice}</div>}
+      {error && <div className="analytics-notice notice-err">{error}</div>}
+
+      {templates.length > 0 && (
+        <section className="section-card">
+          <h2 className="section-title">Curated Built-In Study Plans</h2>
+          <div className="template-grid">
+            {templates.map((tpl) => {
+              const alreadyInstalled = collections.some(
+                (c) => c.name === tpl.name
+              );
+              const busy = installingId === tpl.id;
+              return (
+                <article key={tpl.id} className="template-card">
+                  <div className="problem-card-top">
+                    <span className="badge badge-rating">{tpl.badge}</span>
+                    <span className="muted-sm">{tpl.targetCount} problems</span>
+                  </div>
+                  <h3 className="template-title">{tpl.name}</h3>
+                  <p className="muted-sm template-desc">{tpl.description}</p>
+                  <div className="queue-actions">
+                    <button
+                      type="button"
+                      className="btn-sync"
+                      style={{ padding: "0.38rem 0.75rem", fontSize: "0.78rem" }}
+                      disabled={busy}
+                      onClick={() => void handleInstallTemplate(tpl.id, false)}
+                    >
+                      {busy
+                        ? "Installing..."
+                        : alreadyInstalled
+                          ? "Refresh Pack"
+                          : "Install Pack"}
+                    </button>
+                    <button
+                      type="button"
+                      className="filter-btn"
+                      style={{ padding: "0.38rem 0.7rem", fontSize: "0.78rem" }}
+                      disabled={busy}
+                      onClick={() => void handleInstallTemplate(tpl.id, true)}
+                    >
+                      Install & Queue
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <form className="pack-create-form" onSubmit={(e) => void handleCreate(e)}>
         <input
           className="search-input"
           type="text"
-          placeholder="Pack name (e.g. Train Trip DP)"
+          placeholder="Create custom pack (e.g. Train Trip DP)"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -165,16 +248,12 @@ export default function CollectionsPage() {
         </button>
       </form>
 
-      {notice && <div className="analytics-notice notice-ok">{notice}</div>}
-      {error && <div className="analytics-notice notice-err">{error}</div>}
-
       <div className="packs-grid">
         <section className="section-card">
           <h2 className="section-title">Your Packs ({collections.length})</h2>
           {collections.length === 0 ? (
             <p className="app-subtitle">
-              No packs yet. Create one above, then add problems from any problem
-              page!
+              No packs yet. Install a curated plan above or create your own!
             </p>
           ) : (
             <div className="queue-list">
@@ -246,8 +325,9 @@ export default function CollectionsPage() {
 
               {selectedProblems.length === 0 ? (
                 <p className="app-subtitle">
-                  This pack is empty. Open any problem and pick{" "}
-                  <strong>+ Pack</strong> in the top bar to add it here.
+                  This pack is empty. Add problems straight from the catalog
+                  list using <strong>+ Pack</strong> or{" "}
+                  <strong>Save Filter as Pack</strong>.
                 </p>
               ) : (
                 <div className="queue-list">

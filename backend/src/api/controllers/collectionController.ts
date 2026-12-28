@@ -3,6 +3,46 @@ import { CollectionService } from "../../services/CollectionService";
 
 const service = new CollectionService();
 
+export async function listBuiltInTemplates(_req: Request, res: Response) {
+  res.json(service.listTemplates());
+}
+
+export async function installBuiltInTemplate(
+  req: Request<{ templateId: string }>,
+  res: Response
+) {
+  try {
+    const result = await service.installTemplate(req.params.templateId);
+    res.status(201).json({
+      message: `Installed "${result.collection.name}" (${result.addedCount} problems).`,
+      ...result,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    res.status(400).json({ error: message });
+  }
+}
+
+export async function addFilterToCollection(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ error: "Invalid collection ID." });
+    }
+    const result = await service.addByFilter(id, req.body ?? {});
+    res.json({
+      message: `Added ${result.addedCount} matching problems to pack.`,
+      ...result,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to add filtered problems." });
+  }
+}
+
 export async function listCollections(_req: Request, res: Response) {
   try {
     res.json(await service.list());

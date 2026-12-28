@@ -10,8 +10,31 @@ export interface CollectionSummary {
   offlineCount: number;
 }
 
+export interface BuiltInPackTemplate {
+  id: string;
+  name: string;
+  description: string;
+  targetCount: number;
+  badge: string;
+}
+
 export async function getCollections(): Promise<CollectionSummary[]> {
   return apiFetch<CollectionSummary[]>("/api/collections");
+}
+
+export async function getBuiltInTemplates(): Promise<BuiltInPackTemplate[]> {
+  return apiFetch<BuiltInPackTemplate[]>("/api/collections/templates");
+}
+
+export async function installBuiltInTemplate(templateId: string): Promise<{
+  message: string;
+  collection: CollectionSummary;
+  addedCount: number;
+}> {
+  return apiFetch(
+    `/api/collections/templates/${encodeURIComponent(templateId)}/install`,
+    { method: "POST" }
+  );
 }
 
 export async function createCollection(
@@ -38,6 +61,24 @@ export async function addProblemsToCollection(
   await apiFetch(`/api/collections/${collectionId}/problems`, {
     method: "POST",
     body: JSON.stringify({ problemIds }),
+  });
+}
+
+export async function addFilterToCollection(
+  collectionId: number,
+  filter: {
+    q?: string;
+    provider?: string;
+    minRating?: number;
+    maxRating?: number;
+    offlineOnly?: boolean;
+    savedOnly?: boolean;
+    limit?: number;
+  }
+): Promise<{ message: string; addedCount: number }> {
+  return apiFetch(`/api/collections/${collectionId}/from-filter`, {
+    method: "POST",
+    body: JSON.stringify(filter),
   });
 }
 

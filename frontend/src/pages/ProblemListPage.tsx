@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
+  addFilterToCollection,
+  addProblemsToCollection,
+  createCollection,
+  getCollections,
+  type CollectionSummary,
+} from "../api/collections";
+import {
   getCatalog,
   refreshCatalog,
   type CatalogStats,
@@ -29,6 +36,7 @@ export default function ProblemListPage() {
   const navigate = useNavigate();
 
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [stats, setStats] = useState<CatalogStats>({
     totalProblems: 0,
     offlineCount: 0,
@@ -50,6 +58,12 @@ export default function ProblemListPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    void getCollections()
+      .then((list) => setCollections(list))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -143,6 +157,41 @@ export default function ProblemListPage() {
       );
     } finally {
       setQueueing(false);
+    }
+  }
+
+  async function handleSaveFilterAsPack() {
+    const packName = window.prompt(
+      "New pack name (saves up to 25 problems matching your current filters):"
+    );
+    if (!packName || !packName.trim()) return;
+
+    setNotice("");
+    setError("");
+    try {
+      const created = await createCollection(
+        packName.trim(),
+        `Saved from catalog filter${query ? ` "${query}"` : ""}`
+      );
+      const parsedMin = minRating.trim() ? Number(minRating) : undefined;
+      const parsedMax = maxRating.trim() ? Number(maxRating) : undefined;
+      const added = await addFilterToCollection(created.id, {
+        q: query,
+        provider: provider === "all" ? undefined : provider,
+        minRating: Number.isFinite(parsedMin) ? parsedMin : undefined,
+        maxRating: Number.isFinite(parsedMax) ? parsedMax : undefined,
+        offlineOnly: filter === "offline",
+        savedOnly: filter === "saved",
+        limit: 25,
+      });
+      setCollections(await getCollections());
+      setNotice(
+        `Created pack "${created.name}" with ${added.addedCount} problems.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to save filter as pack."
+      );
     }
   }
 
@@ -253,6 +302,13 @@ export default function ProblemListPage() {
               {label}
             </button>
           ))}
+          <button
+            type="button"
+            className="filter-btn"
+            onClick={() => void handleSaveFilterAsPack()}
+          >
+            + Pack from Filter
+          </button>
         </div>
       </div>
 
@@ -303,6 +359,39 @@ export default function ProblemListPage() {
                       )}
                     </div>
                     <div className="problem-meta-left">
+                      {collections.length > 0 && (
+                        <select
+                          className="pack-add-select"
+                          defaultValue=""
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={async (e) => {
+                            e.stopPropagation();
+                            const packId = Number(e.target.value);
+                            e.target.value = "";
+                            if (!packId) return;
+                            try {
+                              await addProblemsToCollection(packId, [
+                                problem.id,
+                              ]);
+                              const pack = collections.find(
+                                (c) => c.id === packId
+                              );
+                              setNotice(
+                                `Added ${problem.providerProblemId} to "${pack?.name ?? "pack"}".`
+                              );
+                            } catch {
+                              setError("Failed to add problem to pack.");
+                            }
+                          }}
+                        >
+                          <option value="">+ Pack</option>
+                          {collections.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       {problem.bookmarked && (
                         <span className="badge badge-saved">★ Saved</span>
                       )}
