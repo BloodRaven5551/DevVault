@@ -53,6 +53,7 @@ All notable changes to DevVault will be documented here.
 
 ## Changed
 
+- `Install & Download` on built-in Study Plans, `Download Missing` on custom packs, and `+ Pack from Filter` now automatically queue missing problems for Companion background download.
 - Rewrote `README.md` with full architecture diagram, feature list, supported providers, and Windows/PowerShell setup guide.
 - Updated `TODO.md` to reflect completed Companion, Workspace, Runner, Analytics, and AtCoder milestones.
 - Removed unused `BrowserManager.ts`, `ProblemFetcher.ts`, `playwright` dependency (from `backend/package.json`), and `cheerio` dependencies (from root `package.json`).

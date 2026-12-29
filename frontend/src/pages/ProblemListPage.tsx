@@ -6,6 +6,7 @@ import {
   addProblemsToCollection,
   createCollection,
   getCollections,
+  queueCollectionMissing,
   type CollectionSummary,
 } from "../api/collections";
 import {
@@ -185,8 +186,9 @@ export default function ProblemListPage() {
         limit: 25,
       });
       setCollections(await getCollections());
+      const queued = await queueCollectionMissing(created.id);
       setNotice(
-        `Created pack "${created.name}" with ${added.addedCount} problems.`
+        `Created pack "${created.name}" (${added.addedCount} problems). ${queued.message} DevVault Companion will download them automatically.`
       );
     } catch (err) {
       setError(

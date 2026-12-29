@@ -86,7 +86,7 @@ export default function CollectionsPage() {
       let msg = res.message;
       if (autoQueue) {
         const queued = await queueCollectionMissing(res.collection.id);
-        msg = `${msg} ${queued.message}`;
+        msg = `${msg} ${queued.message} DevVault Companion will download them automatically in the background.`;
       }
       setNotice(msg);
       setSelectedId(res.collection.id);
@@ -120,7 +120,9 @@ export default function CollectionsPage() {
     setError("");
     try {
       const res = await queueCollectionMissing(id);
-      setNotice(res.message);
+      setNotice(
+        `${res.message} DevVault Companion will download them automatically in the background.`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to queue pack.");
     }
@@ -203,22 +205,13 @@ export default function CollectionsPage() {
                       className="btn-sync"
                       style={{ padding: "0.38rem 0.75rem", fontSize: "0.78rem" }}
                       disabled={busy}
-                      onClick={() => void handleInstallTemplate(tpl.id, false)}
+                      onClick={() => void handleInstallTemplate(tpl.id, true)}
                     >
                       {busy
                         ? "Installing..."
                         : alreadyInstalled
-                          ? "Refresh Pack"
-                          : "Install Pack"}
-                    </button>
-                    <button
-                      type="button"
-                      className="filter-btn"
-                      style={{ padding: "0.38rem 0.7rem", fontSize: "0.78rem" }}
-                      disabled={busy}
-                      onClick={() => void handleInstallTemplate(tpl.id, true)}
-                    >
-                      Install & Queue
+                          ? "Refresh & Download"
+                          : "Install & Download"}
                     </button>
                   </div>
                 </article>
@@ -311,7 +304,7 @@ export default function CollectionsPage() {
                     onClick={() => void handleQueuePack(selected.id)}
                     disabled={selected.totalCount === 0}
                   >
-                    Queue Missing
+                    Download Missing
                   </button>
                   <button
                     type="button"
