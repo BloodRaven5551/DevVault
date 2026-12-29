@@ -3,12 +3,15 @@ import Editor from "@monaco-editor/react";
 
 import {
   getLanguages,
+  getStressFiles,
   getWorkspace,
   runSolution,
+  runStressTest,
   saveNotes,
   saveSolution,
   type LanguageInfo,
   type RunCodeResponse,
+  type StressTestResponse,
   type SubmissionRecord,
   type SubmissionVerdict,
   type TestVerdict,
@@ -22,7 +25,7 @@ interface WorkspaceEditorPaneProps {
 }
 
 type SaveState = "loading" | "saved" | "unsaved" | "saving" | "error";
-type RunnerTab = "samples" | "custom" | "notes" | "history";
+type RunnerTab = "samples" | "custom" | "stress" | "notes" | "history";
 
 function verdictClass(verdict: TestVerdict | SubmissionVerdict): string {
   switch (verdict) {
@@ -75,6 +78,15 @@ export function WorkspaceEditorPane({
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState("");
   const [runResult, setRunResult] = useState<RunCodeResponse | null>(null);
+  const [bruteCode, setBruteCode] = useState("");
+  const [generatorCode, setGeneratorCode] = useState("");
+  const [stressIterations, setStressIterations] = useState(50);
+  const [stressRunning, setStressRunning] = useState(false);
+  const [stressResult, setStressResult] = useState<StressTestResponse | null>(
+    null
+  );
+  const [stressError, setStressError] = useState("");
+  const [stressLoaded, setStressLoaded] = useState(false);
 
   const codeRef = useRef(code);
   codeRef.current = code;
@@ -102,6 +114,9 @@ export function WorkspaceEditorPane({
     setSaveState("loading");
     setRunResult(null);
     setRunError("");
+    setStressResult(null);
+    setStressError("");
+    setStressLoaded(false);
 
     async function load() {
       try {
@@ -182,6 +197,9 @@ export function WorkspaceEditorPane({
     setSaveState("loading");
     setRunResult(null);
     setRunError("");
+    setStressResult(null);
+    setStressError("");
+    setStressLoaded(false);
     try {
       const workspace = await getWorkspace(problemId, nextLanguage);
       setLanguage(workspace.language);
@@ -258,6 +276,47 @@ export function WorkspaceEditorPane({
       );
     } finally {
       setRunning(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab !== "stress" || stressLoaded) return;
+    let active = true;
+    void getStressFiles(problemId)
+      .then((files) => {
+        if (!active) return;
+        setBruteCode(files.bruteCode);
+        setGeneratorCode(files.generatorCode);
+        setStressLoaded(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeTab, stressLoaded, problemId]);
+
+  async function handleRunStress() {
+    if (stressRunning) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    setStressRunning(true);
+    setStressError("");
+    setStressResult(null);
+    try {
+      const result = await runStressTest(problemId, {
+        code: codeRef.current,
+        language: languageRef.current,
+        bruteCode,
+        generatorCode,
+        iterations: stressIterations,
+      });
+      setSaveState("saved");
+      setStressResult(result);
+    } catch (err) {
+      setStressError(
+        err instanceof Error ? err.message : "Failed to run stress test."
+      );
+    } finally {
+      setStressRunning(false);
     }
   }
 
@@ -385,6 +444,13 @@ export function WorkspaceEditorPane({
           </button>
           <button
             type="button"
+            className={`runner-tab ${activeTab === "stress" ? "active" : ""}`}
+            onClick={() => setActiveTab("stress")}
+          >
+            Stress
+          </button>
+          <button
+            type="button"
             className={`runner-tab ${activeTab === "notes" ? "active" : ""}`}
             onClick={() => setActiveTab("notes")}
           >
@@ -417,6 +483,113 @@ export function WorkspaceEditorPane({
         </div>
 
         <div className="runner-body">
+          {activeTab === "stress" && (
+            <div className="stress-panel">
+              <div className="stress-controls">
+                <label className="muted-sm">
+                  Runs:{" "}
+                  <select
+                    className="lang-select"
+                    value={stressIterations}
+                    onChange={(e) => setStressIterations(Number(e.target.value))}
+                  >
+                    <option value={10}>10</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                    <option value={200}>200</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="btn-run"
+                  style={{ padding: "0.32rem 0.75rem", fontSize: "0.78rem" }}
+                  disabled={stressRunning || !stressLoaded}
+                  onClick={() => void handleRunStress()}
+                >
+                  {stressRunning ? "Testing..." : "Run Stress Test"}
+                </button>
+              </div>
+
+              <div className="stress-editors">
+                <div>
+                  <span className="result-label">brute.cpp (C++20)</span>
+                  <textarea
+                    className="stress-textarea"
+                    value={bruteCode}
+                    onChange={(e) => setBruteCode(e.target.value)}
+                    spellCheck={false}
+                  />
+                </div>
+                <div>
+                  <span className="result-label">gen.py (Python 3)</span>
+                  <textarea
+                    className="stress-textarea"
+                    value={generatorCode}
+                    onChange={(e) => setGeneratorCode(e.target.value)}
+                    spellCheck={false}
+                  />
+                </div>
+              </div>
+
+              {stressError && <div className="inline-error">{stressError}</div>}
+
+              {stressResult?.status === "PASS" && (
+                <div className="analytics-notice notice-ok" style={{ marginBottom: 0 }}>
+                  Passed {stressResult.iterationsRun}/{stressResult.maxIterations}{" "}
+                  random tests in {stressResult.timeMs} ms!
+                </div>
+              )}
+
+              {(stressResult?.status === "CE" ||
+                stressResult?.status === "ERROR") && (
+                <div className="compile-error-box">
+                  <strong>
+                    {stressResult.status === "CE"
+                      ? "Compilation Error"
+                      : "Stress Test Error"}
+                  </strong>
+                  <pre>{stressResult.error}</pre>
+                </div>
+              )}
+
+              {stressResult?.status === "FAIL" &&
+                stressResult.counterexample && (
+                  <div className="result-card">
+                    <div className="result-header">
+                      <span className="verdict verdict-fail">
+                        COUNTEREXAMPLE #{stressResult.counterexample.iteration}
+                      </span>
+                      <button
+                        type="button"
+                        className="copy-btn"
+                        style={{ marginLeft: "auto" }}
+                        onClick={() => {
+                          setCustomInput(stressResult.counterexample!.input);
+                          setActiveTab("custom");
+                        }}
+                      >
+                        Send to Custom Input
+                      </button>
+                    </div>
+                    <div className="result-compare">
+                      <div>
+                        <span className="result-label">Input</span>
+                        <pre>{stressResult.counterexample.input}</pre>
+                      </div>
+                      <div>
+                        <span className="result-label">Expected (brute)</span>
+                        <pre>{stressResult.counterexample.expected}</pre>
+                      </div>
+                    </div>
+                    <div className="result-stderr">
+                      <span className="result-label">Actual (yours)</span>
+                      <pre>{stressResult.counterexample.actual}</pre>
+                    </div>
+                  </div>
+                )}
+            </div>
+          )}
+
           {activeTab === "notes" && (
             <textarea
               className="notes-textarea"

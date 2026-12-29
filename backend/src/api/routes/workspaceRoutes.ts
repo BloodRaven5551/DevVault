@@ -5,6 +5,8 @@ import {
   saveSolution,
   saveNotes,
   runSolution,
+  getStressFiles,
+  runStressTest,
 } from "../controllers/workspaceController";
 
 const router = Router();
@@ -14,5 +16,7 @@ router.get("/:id", getWorkspace);
 router.put("/:id/solution", saveSolution);
 router.put("/:id/notes", saveNotes);
 router.post("/:id/run", runSolution);
+router.get("/:id/stress-files", getStressFiles);
+router.post("/:id/stress", runStressTest);
 
 export default router;

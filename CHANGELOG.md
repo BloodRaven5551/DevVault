@@ -6,6 +6,7 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added built-in CP Stress Tester (`StressTestService`, `GET /api/workspaces/:id/stress-files`, `POST /api/workspaces/:id/stress`, and `Stress` tab in `WorkspaceEditorPane`) comparing any supported main solution against `brute.cpp` using `gen.py`, with exact counterexample display and `Send to Custom Input`.
 - Added 5 curated built-in Study Plans (`CP Starter 50`, `Core DSA & DP 50`, `Classic 75 Mix`, `AtCoder ABC Practice 40`, and adaptive `Weak-Tag Booster 20`) with one-click `Install Pack` and `Install & Queue` buttons on `/packs`.
 - Added inline `+ Pack` dropdown on every problem card and `+ Pack from Filter` bulk button on `ProblemListPage` (`POST /api/collections/:id/from-filter`).
 - Added 16-language registry (`backend/src/config/languages.ts`) supporting C++20, C17, Python 3, PyPy 3, JavaScript (Node), TypeScript (Node), Java, Kotlin, Rust, Go, C#, Ruby, PHP, Perl, Dart, and Haskell with live runtime detection (`GET /api/workspaces/languages`).

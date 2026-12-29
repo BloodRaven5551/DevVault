@@ -1555,3 +1555,42 @@ a:hover {
   margin: 0 0 0.35rem;
   line-height: 1.45;
 }
+
+/* Stress Tester */
+.stress-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.stress-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.stress-editors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.stress-textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  padding: 0.45rem 0.6rem;
+  outline: none;
+}
+
+.stress-textarea:focus {
+  border-color: var(--accent);
+}

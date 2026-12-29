@@ -124,3 +124,49 @@ export async function runSolution(
     }
   );
 }
+
+export interface StressTestFiles {
+  bruteCode: string;
+  generatorCode: string;
+}
+
+export interface StressTestResponse {
+  status: "PASS" | "FAIL" | "CE" | "ERROR";
+  iterationsRun: number;
+  maxIterations: number;
+  timeMs: number;
+  counterexample?: {
+    input: string;
+    expected: string;
+    actual: string;
+    iteration: number;
+  };
+  error?: string;
+}
+
+export async function getStressFiles(
+  problemId: string
+): Promise<StressTestFiles> {
+  return apiFetch<StressTestFiles>(
+    `/api/workspaces/${encodeURIComponent(problemId)}/stress-files`
+  );
+}
+
+export async function runStressTest(
+  problemId: string,
+  payload: {
+    code: string;
+    language: string;
+    bruteCode: string;
+    generatorCode: string;
+    iterations: number;
+  }
+): Promise<StressTestResponse> {
+  return apiFetch<StressTestResponse>(
+    `/api/workspaces/${encodeURIComponent(problemId)}/stress`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}

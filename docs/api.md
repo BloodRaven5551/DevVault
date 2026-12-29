@@ -69,6 +69,14 @@ Compiles `solution.cpp` locally with `g++ -std=c++20 -O2 -pipe` and executes eit
 - `mode: "samples"` — runs all imported `examples`, appends a `SubmissionRecord` to `submissions.json`, and returns `AC` / `WA` / `TLE` / `RE` verdicts with `timeMs`, expected output, actual output, and updated `submissions`.
 - `mode: "custom"` — runs `customInput` and returns `DONE` / `TLE` / `RE` with stdout, stderr, and `timeMs`.
 
+## GET /api/workspaces/:id/stress-files
+
+Loads (or returns starter templates for) `brute.cpp` and `gen.py` inside the problem workspace.
+
+## POST /api/workspaces/:id/stress
+
+Runs randomized stress testing comparing the main solution against `brute.cpp` using `gen.py` (up to 200 iterations). Returns `PASS`, `FAIL` (with smallest caught `counterexample`), `CE`, or `ERROR`.
+
 ## GET /api/analytics
 
 Returns offline-capable analytics combining local workspace submissions and synced Codeforces history: KPIs, rating distribution, verdict breakdown, 30-day activity, Bayesian-smoothed tag mastery / weakness scores, and top 5 recommended next problems.

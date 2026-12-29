@@ -1,7 +1,9 @@
 import { Request, Response } from "express";
 import { WorkspaceService } from "../../services/WorkspaceService";
+import { StressTestService } from "../../services/StressTestService";
 
 const service = new WorkspaceService();
+const stressService = new StressTestService();
 
 export async function getLanguages(_req: Request, res: Response) {
   try {
@@ -146,5 +148,53 @@ export async function runSolution(
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to execute solution." });
+  }
+}
+
+export async function getStressFiles(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const files = await stressService.loadStressFiles(req.params.id);
+    if (!files) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+    res.json(files);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to load stress test files." });
+  }
+}
+
+export async function runStressTest(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { code, language, bruteCode, generatorCode, iterations } =
+      req.body ?? {};
+    if (typeof bruteCode !== "string" || typeof generatorCode !== "string") {
+      return res
+        .status(400)
+        .json({ error: "Both 'bruteCode' and 'generatorCode' are required." });
+    }
+
+    const result = await stressService.runStressTest(req.params.id, {
+      code: typeof code === "string" ? code : undefined,
+      language: typeof language === "string" ? language : undefined,
+      bruteCode,
+      generatorCode,
+      iterations: typeof iterations === "number" ? iterations : undefined,
+    });
+
+    if (!result) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+
+    res.json(result);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to run stress test." });
   }
 }
