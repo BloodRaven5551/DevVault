@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 
+import { GraphVisualizer } from "./GraphVisualizer";
 import { ProblemMarkdown } from "./ProblemMarkdown";
 import {
   getLanguages,
@@ -26,7 +27,7 @@ interface WorkspaceEditorPaneProps {
 }
 
 type SaveState = "loading" | "saved" | "unsaved" | "saving" | "error";
-type RunnerTab = "samples" | "custom" | "stress" | "notes" | "history";
+type RunnerTab = "samples" | "custom" | "stress" | "graph" | "notes" | "history";
 
 function verdictClass(verdict: TestVerdict | SubmissionVerdict): string {
   switch (verdict) {
@@ -453,6 +454,13 @@ export function WorkspaceEditorPane({
           </button>
           <button
             type="button"
+            className={`runner-tab ${activeTab === "graph" ? "active" : ""}`}
+            onClick={() => setActiveTab("graph")}
+          >
+            Graph
+          </button>
+          <button
+            type="button"
             className={`runner-tab ${activeTab === "notes" ? "active" : ""}`}
             onClick={() => setActiveTab("notes")}
           >
@@ -485,6 +493,8 @@ export function WorkspaceEditorPane({
         </div>
 
         <div className="runner-body">
+          {activeTab === "graph" && <GraphVisualizer />}
+
           {activeTab === "stress" && (
             <div className="stress-panel">
               <div className="stress-controls">

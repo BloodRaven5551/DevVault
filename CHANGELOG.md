@@ -6,6 +6,7 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added offline SVG Graph / Tree Visualizer (`GraphVisualizer.tsx`, `Graph` tab in `WorkspaceEditorPane`) supporting unweighted/weighted edge lists, Tree/Circle layouts, Directed/Undirected mode, Skip 1st line toggle, self-loops, and draggable nodes.
 - Added draggable split-pane divider (`30%–70%`, persisted in `localStorage`) between problem statement and Monaco editor in `ProblemDetailsPage`.
 - Added `Write | Preview` Markdown + KaTeX toggle on the `Notes` tab in `WorkspaceEditorPane`.
 - Added built-in CP Stress Tester (`StressTestService`, `GET /api/workspaces/:id/stress-files`, `POST /api/workspaces/:id/stress`, and `Stress` tab in `WorkspaceEditorPane`) comparing any supported main solution against `brute.cpp` using `gen.py`, with exact counterexample display and `Send to Custom Input`.

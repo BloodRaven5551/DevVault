@@ -1650,3 +1650,85 @@ a:hover {
 .stress-textarea:focus {
   border-color: var(--accent);
 }
+
+/* Offline Graph / Tree Visualizer */
+.graph-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.45rem;
+}
+
+.graph-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.graph-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 0.55rem;
+  min-height: 150px;
+}
+
+.graph-textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 0.45rem 0.55rem;
+  outline: none;
+}
+
+.graph-textarea:focus {
+  border-color: var(--accent);
+}
+
+.graph-canvas-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.graph-svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.graph-node {
+  cursor: grab;
+}
+
+.graph-node:active {
+  cursor: grabbing;
+}
+
+.graph-node-label {
+  fill: #eef1f6;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+
+.graph-weight {
+  fill: #a5b4fc;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--mono);
+}
