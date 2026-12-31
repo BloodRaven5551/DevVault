@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import { addBookmark, removeBookmark } from "../api/bookmarks";
@@ -62,6 +62,46 @@ export default function ProblemDetailsPage() {
     solved: false,
     attempted: false,
   });
+  const [splitPct, setSplitPct] = useState<number>(() => {
+    const saved = Number(localStorage.getItem("devvault_split_pct"));
+    return Number.isFinite(saved) && saved >= 30 && saved <= 70 ? saved : 50;
+  });
+  const [dragging, setDragging] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!dragging) return;
+
+    const handleMove = (event: MouseEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rawPct = ((event.clientX - rect.left) / rect.width) * 100;
+      const clamped = Math.min(70, Math.max(30, rawPct));
+      setSplitPct(clamped);
+    };
+
+    const handleUp = () => {
+      setDragging(false);
+    };
+
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mouseup", handleUp);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [dragging]);
+
+  useEffect(() => {
+    localStorage.setItem("devvault_split_pct", String(Math.round(splitPct)));
+  }, [splitPct]);
 
   useEffect(() => {
     void getCollections()
@@ -204,7 +244,13 @@ export default function ProblemDetailsPage() {
         </div>
       </nav>
 
-      <div className="workspace-split">
+      <div
+        ref={splitContainerRef}
+        className="workspace-split"
+        style={{
+          ["--split-left" as string]: `${splitPct}%`,
+        }}
+      >
         <div className="statement-pane">
           <header className="details-header-card">
             <div className="problem-meta-left">
@@ -348,6 +394,14 @@ export default function ProblemDetailsPage() {
             </>
           )}
         </div>
+
+        <div
+          className={`split-divider ${dragging ? "active" : ""}`}
+          role="separator"
+          aria-orientation="vertical"
+          title="Drag to resize panes"
+          onMouseDown={() => setDragging(true)}
+        />
 
         <WorkspaceEditorPane
           problemId={problem.id}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 
+import { ProblemMarkdown } from "./ProblemMarkdown";
 import {
   getLanguages,
   getStressFiles,
@@ -66,6 +67,7 @@ export function WorkspaceEditorPane({
   const [monacoLanguage, setMonacoLanguage] = useState("cpp");
   const [code, setCode] = useState("");
   const [notesText, setNotesText] = useState("");
+  const [notesMode, setNotesMode] = useState<"write" | "preview">("write");
   const [insights, setInsights] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [saveState, setSaveState] = useState<SaveState>("loading");
@@ -591,12 +593,46 @@ export function WorkspaceEditorPane({
           )}
 
           {activeTab === "notes" && (
-            <textarea
-              className="notes-textarea"
-              placeholder="Write your approach, observations, edge cases, and complexity notes here (auto-saved to notes.json)..."
-              value={notesText}
-              onChange={(e) => handleNotesChange(e.target.value)}
-            />
+            <div className="notes-panel">
+              <div className="notes-toolbar">
+                <div className="filter-group">
+                  <button
+                    type="button"
+                    className={`notes-mode-btn ${notesMode === "write" ? "active" : ""}`}
+                    onClick={() => setNotesMode("write")}
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    className={`notes-mode-btn ${notesMode === "preview" ? "active" : ""}`}
+                    onClick={() => setNotesMode("preview")}
+                  >
+                    Preview
+                  </button>
+                </div>
+                <span className="muted-sm">Markdown + KaTeX supported</span>
+              </div>
+
+              {notesMode === "write" ? (
+                <textarea
+                  className="notes-textarea"
+                  placeholder="Write your approach, complexity (e.g. $O(n \log n)$), edge cases, and code snippets here (auto-saved to notes.json)..."
+                  value={notesText}
+                  onChange={(e) => handleNotesChange(e.target.value)}
+                />
+              ) : (
+                <div className="notes-preview">
+                  {notesText.trim() ? (
+                    <ProblemMarkdown content={notesText} />
+                  ) : (
+                    <p className="runner-hint">
+                      Nothing to preview yet. Switch to Write to add notes.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           {activeTab === "history" && (

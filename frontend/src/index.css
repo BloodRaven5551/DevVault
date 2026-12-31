@@ -567,14 +567,24 @@ a:hover {
 .workspace-split {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--split-left, 50%)) 6px minmax(0, 1fr);
   min-height: 0;
+}
+
+.split-divider {
+  cursor: col-resize;
+  background: var(--border);
+  transition: background 120ms ease;
+}
+
+.split-divider:hover,
+.split-divider.active {
+  background: var(--accent);
 }
 
 .statement-pane {
   overflow-y: auto;
   padding: 1.15rem 1.25rem 3rem;
-  border-right: 1px solid var(--border);
 }
 
 .editor-pane {
@@ -877,6 +887,10 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
+  .split-divider {
+    display: none;
+  }
+
   .statement-pane {
     border-right: none;
     border-bottom: 1px solid var(--border);
@@ -934,10 +948,41 @@ a:hover {
   border: 1px solid rgba(99, 102, 241, 0.35);
 }
 
+.notes-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.45rem;
+}
+
+.notes-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notes-mode-btn {
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notes-mode-btn.active {
+  background: var(--accent-soft);
+  border-color: rgba(99, 102, 241, 0.45);
+  color: var(--accent-text);
+}
+
 .notes-textarea {
   width: 100%;
-  height: 100%;
-  min-height: 165px;
+  flex: 1;
+  min-height: 130px;
   resize: none;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -948,6 +993,17 @@ a:hover {
   line-height: 1.5;
   padding: 0.65rem 0.8rem;
   outline: none;
+}
+
+.notes-preview {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 130px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.88rem;
 }
 
 .notes-textarea:focus {
