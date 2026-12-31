@@ -6,6 +6,7 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import QueuePage from "./pages/QueuePage";
 import SyncPage from "./pages/SyncPage";
 import CollectionsPage from "./pages/CollectionsPage";
+import ReviewsPage from "./pages/ReviewsPage";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/queue" element={<QueuePage />} />
         <Route path="/sync" element={<SyncPage />} />
         <Route path="/packs" element={<CollectionsPage />} />
+        <Route path="/reviews" element={<ReviewsPage />} />
         <Route path="/problems/:id" element={<ProblemDetailsPage />} />
       </Routes>
     </BrowserRouter>

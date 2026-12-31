@@ -99,3 +99,18 @@ CREATE TABLE IF NOT EXISTS collection_items (
     FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE CASCADE,
     FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
 );
+
+
+CREATE TABLE IF NOT EXISTS review_schedule (
+    problem_id TEXT PRIMARY KEY,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 3,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    due_at DATETIME NOT NULL,
+    last_reviewed_at DATETIME,
+    last_quality INTEGER,
+    FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_review_due_at
+ON review_schedule(due_at ASC);

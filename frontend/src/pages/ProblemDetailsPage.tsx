@@ -7,6 +7,7 @@ import {
   getCollections,
   type CollectionSummary,
 } from "../api/collections";
+import { gradeReview, type ReviewGrade } from "../api/reviews";
 import type { WorkspaceStatus } from "../api/workspaces";
 import { ProblemMarkdown } from "../components/ProblemMarkdown";
 import { WorkspaceEditorPane } from "../components/WorkspaceEditorPane";
@@ -58,6 +59,7 @@ export default function ProblemDetailsPage() {
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [packAddedMsg, setPackAddedMsg] = useState("");
+  const [reviewMsg, setReviewMsg] = useState("");
   const [status, setStatus] = useState<WorkspaceStatus>({
     solved: false,
     attempted: false,
@@ -298,6 +300,35 @@ export default function ProblemDetailsPage() {
                     {tag}
                   </span>
                 ))}
+              </div>
+            )}
+
+            {status.solved && (
+              <div className="review-inline-bar">
+                <span className="muted-sm">Schedule SM-2 review:</span>
+                <div className="review-inline-btns">
+                  {(["again", "hard", "good", "easy"] as ReviewGrade[]).map(
+                    (g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`review-grade-btn grade-${g}`}
+                        onClick={async () => {
+                          try {
+                            const res = await gradeReview(problem.id, g);
+                            setReviewMsg(`Next in ${res.updated.intervalDays}d`);
+                            setTimeout(() => setReviewMsg(""), 2500);
+                          } catch {
+                            setReviewMsg("Failed");
+                          }
+                        }}
+                      >
+                        {g}
+                      </button>
+                    )
+                  )}
+                </div>
+                {reviewMsg && <span className="muted-sm">{reviewMsg}</span>}
               </div>
             )}
           </header>

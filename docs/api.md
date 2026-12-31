@@ -110,3 +110,17 @@ Runs a full catalog refresh (Codeforces + AtCoder) and, if a handle is configure
 ## GET /api/sync/solution/:id
 
 Returns `{ problemId, provider, providerProblemId, submitUrl, language, code }` for the one-click **Copy Code & Open Submit** flow.
+
+## GET /api/reviews
+
+Returns SM-2 spaced-repetition state (`due`, `upcoming`, `stats: { dueCount, scheduledCount, masteredCount }`).
+
+## POST /api/reviews/:id/grade
+
+Body: `{ "grade": "again" | "hard" | "good" | "easy" }`
+
+Computes the next SM-2 interval and ease factor and returns the updated schedule.
+
+## DELETE /api/reviews/:id
+
+Removes a problem from the review schedule.

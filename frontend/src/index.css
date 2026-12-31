@@ -1732,3 +1732,51 @@ a:hover {
   font-weight: 600;
   font-family: var(--mono);
 }
+
+/* SM-2 Spaced Repetition */
+.review-inline-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
+.review-inline-btns {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.review-grade-btn {
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.review-grade-btn.grade-again:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.review-grade-btn.grade-hard:hover {
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+
+.review-grade-btn.grade-good:hover {
+  border-color: #6366f1;
+  color: #a5b4fc;
+}
+
+.review-grade-btn.grade-easy:hover {
+  border-color: #22c55e;
+  color: #86efac;
+}

@@ -16,6 +16,7 @@ import {
   type RunCodeResponse,
   type TestCaseInput,
 } from "./CodeRunnerService";
+import { ReviewService } from "./ReviewService";
 
 export interface WorkspacePayload {
   problemId: string;
@@ -55,6 +56,7 @@ export class WorkspaceService {
   private readonly problemRepository = new ProblemRepository();
   private readonly workspaceManager = new WorkspaceManager();
   private readonly codeRunner = new CodeRunnerService();
+  private readonly reviewService = new ReviewService();
 
   async listLanguages(): Promise<LanguageInfo[]> {
     return listLanguagesWithAvailability();
@@ -204,6 +206,10 @@ export class WorkspaceService {
         problem,
         submission
       );
+
+      if (submission.verdict === "AC") {
+        await this.reviewService.ensureEnrolled(problem.id, 3).catch(() => {});
+      }
 
       return {
         ...runResult,

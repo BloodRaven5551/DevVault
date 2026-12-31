@@ -239,6 +239,9 @@ export default function ProblemListPage() {
           <Link to="/packs" className="sync-catalog-btn nav-link-pill">
             Packs
           </Link>
+          <Link to="/reviews" className="sync-catalog-btn nav-link-pill">
+            Reviews
+          </Link>
           <Link to="/queue" className="sync-catalog-btn nav-link-pill">
             Queue
           </Link>
