@@ -1,9 +1,11 @@
 import { Request, Response } from "express";
 import { WorkspaceService } from "../../services/WorkspaceService";
 import { StressTestService } from "../../services/StressTestService";
+import { CodeLintService } from "../../services/CodeLintService";
 
 const service = new WorkspaceService();
 const stressService = new StressTestService();
+const lintService = new CodeLintService();
 
 export async function getLanguages(_req: Request, res: Response) {
   try {
@@ -196,5 +198,25 @@ export async function runStressTest(
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to run stress test." });
+  }
+}
+
+export async function lintSolution(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { code, language } = req.body ?? {};
+    if (typeof code !== "string") {
+      return res.status(400).json({ error: "Missing or invalid 'code'." });
+    }
+    const report = lintService.analyze(
+      code,
+      typeof language === "string" ? language : "cpp"
+    );
+    res.json(report);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to lint solution." });
   }
 }

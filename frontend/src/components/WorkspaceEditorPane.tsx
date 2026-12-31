@@ -7,11 +7,13 @@ import {
   getLanguages,
   getStressFiles,
   getWorkspace,
+  lintSolution,
   runSolution,
   runStressTest,
   saveNotes,
   saveSolution,
   type LanguageInfo,
+  type LintReport,
   type RunCodeResponse,
   type StressTestResponse,
   type SubmissionRecord,
@@ -27,7 +29,7 @@ interface WorkspaceEditorPaneProps {
 }
 
 type SaveState = "loading" | "saved" | "unsaved" | "saving" | "error";
-type RunnerTab = "samples" | "custom" | "stress" | "graph" | "notes" | "history";
+type RunnerTab = "samples" | "custom" | "stress" | "graph" | "lint" | "notes" | "history";
 
 function verdictClass(verdict: TestVerdict | SubmissionVerdict): string {
   switch (verdict) {
@@ -90,6 +92,9 @@ export function WorkspaceEditorPane({
   );
   const [stressError, setStressError] = useState("");
   const [stressLoaded, setStressLoaded] = useState(false);
+  const [lintReport, setLintReport] = useState<LintReport | null>(null);
+  const [lintRunning, setLintRunning] = useState(false);
+  const [lintError, setLintError] = useState("");
 
   const codeRef = useRef(code);
   codeRef.current = code;
@@ -323,6 +328,24 @@ export function WorkspaceEditorPane({
     }
   }
 
+  async function handleRunLint() {
+    setLintRunning(true);
+    setLintError("");
+    try {
+      const report = await lintSolution(problemId, {
+        code: codeRef.current,
+        language: languageRef.current,
+      });
+      setLintReport(report);
+    } catch (err) {
+      setLintError(
+        err instanceof Error ? err.message : "Failed to analyze code."
+      );
+    } finally {
+      setLintRunning(false);
+    }
+  }
+
   const installedLanguages = languages.filter((l) => l.installed);
   const missingLanguages = languages.filter((l) => !l.installed);
   const activeLangInfo = languages.find((l) => l.id === language);
@@ -461,6 +484,16 @@ export function WorkspaceEditorPane({
           </button>
           <button
             type="button"
+            className={`runner-tab ${activeTab === "lint" ? "active" : ""}`}
+            onClick={() => {
+              setActiveTab("lint");
+              void handleRunLint();
+            }}
+          >
+            Lint
+          </button>
+          <button
+            type="button"
             className={`runner-tab ${activeTab === "notes" ? "active" : ""}`}
             onClick={() => setActiveTab("notes")}
           >
@@ -493,6 +526,71 @@ export function WorkspaceEditorPane({
         </div>
 
         <div className="runner-body">
+          {activeTab === "lint" && (
+            <div className="stress-panel">
+              <div className="stress-controls">
+                <div className="problem-meta-left">
+                  {lintReport && (
+                    <>
+                      <span className="badge badge-rating">
+                        Est. {lintReport.estimatedComplexity}
+                      </span>
+                      <span className="muted-sm">
+                        {lintReport.lineCount} lines · max loop depth{" "}
+                        {lintReport.maxLoopDepth}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ padding: "0.28rem 0.7rem", fontSize: "0.78rem" }}
+                  disabled={lintRunning}
+                  onClick={() => void handleRunLint()}
+                >
+                  {lintRunning ? "Checking..." : "Re-analyze"}
+                </button>
+              </div>
+
+              {lintError && <div className="inline-error">{lintError}</div>}
+
+              {lintReport && lintReport.findings.length === 0 && (
+                <div
+                  className="analytics-notice notice-ok"
+                  style={{ marginBottom: 0 }}
+                >
+                  No common CP pitfalls detected!
+                </div>
+              )}
+
+              {lintReport && lintReport.findings.length > 0 && (
+                <div className="result-list">
+                  {lintReport.findings.map((finding) => (
+                    <div key={finding.id} className="result-card">
+                      <div className="result-header">
+                        <span
+                          className={`verdict ${
+                            finding.severity === "error"
+                              ? "verdict-fail"
+                              : finding.severity === "warn"
+                                ? "verdict-tle"
+                                : "verdict-done"
+                          }`}
+                        >
+                          {finding.severity.toUpperCase()}
+                        </span>
+                        <span className="result-title">{finding.title}</span>
+                        <span className="result-time">L{finding.line}</span>
+                      </div>
+                      <p className="runner-hint">{finding.suggestion}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {activeTab === "graph" && <GraphVisualizer />}
 
           {activeTab === "stress" && (

@@ -170,3 +170,33 @@ export async function runStressTest(
     }
   );
 }
+
+export interface LintFinding {
+  id: string;
+  severity: "error" | "warn" | "info";
+  line: number;
+  title: string;
+  suggestion: string;
+}
+
+export interface LintReport {
+  language: string;
+  estimatedComplexity: string;
+  maxLoopDepth: number;
+  hasSorting: boolean;
+  lineCount: number;
+  findings: LintFinding[];
+}
+
+export async function lintSolution(
+  problemId: string,
+  payload: { code: string; language: string }
+): Promise<LintReport> {
+  return apiFetch<LintReport>(
+    `/api/workspaces/${encodeURIComponent(problemId)}/lint`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}

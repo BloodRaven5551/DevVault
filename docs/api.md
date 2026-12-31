@@ -77,6 +77,12 @@ Loads (or returns starter templates for) `brute.cpp` and `gen.py` inside the pro
 
 Runs randomized stress testing comparing the main solution against `brute.cpp` using `gen.py` (up to 200 iterations). Returns `PASS`, `FAIL` (with smallest caught `counterexample`), `CE`, or `ERROR`.
 
+## POST /api/workspaces/:id/lint
+
+Body: `{ "code": "...", "language": "cpp" }`
+
+Runs an offline static analyzer estimating rough time complexity and detecting common CP pitfalls (`std::endl`, missing fast I/O, `unordered_map` hack risk, large local stack arrays, `pow()` precision risk, slow Python `input()` / `pop(0)`, missing recursion limit).
+
 ## GET /api/analytics
 
 Returns offline-capable analytics combining local workspace submissions and synced Codeforces history: KPIs, rating distribution, verdict breakdown, 30-day activity, Bayesian-smoothed tag mastery / weakness scores, and top 5 recommended next problems.
