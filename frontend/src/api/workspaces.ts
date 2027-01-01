@@ -200,3 +200,35 @@ export async function lintSolution(
     }
   );
 }
+
+export type HintLevel = "nudge" | "approach" | "edge_case";
+
+export interface HintResponse {
+  level: HintLevel;
+  source: "ollama" | "offline-heuristics";
+  model?: string;
+  hint: string;
+}
+
+export interface HintEngineStatus {
+  available: boolean;
+  model?: string;
+  url: string;
+}
+
+export async function getHintStatus(): Promise<HintEngineStatus> {
+  return apiFetch<HintEngineStatus>("/api/workspaces/hint-status");
+}
+
+export async function requestHint(
+  problemId: string,
+  payload: { level: HintLevel; code?: string; language?: string }
+): Promise<HintResponse> {
+  return apiFetch<HintResponse>(
+    `/api/workspaces/${encodeURIComponent(problemId)}/hint`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}

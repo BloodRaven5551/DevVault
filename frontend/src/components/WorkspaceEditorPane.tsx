@@ -4,14 +4,19 @@ import Editor from "@monaco-editor/react";
 import { GraphVisualizer } from "./GraphVisualizer";
 import { ProblemMarkdown } from "./ProblemMarkdown";
 import {
+  getHintStatus,
   getLanguages,
   getStressFiles,
   getWorkspace,
   lintSolution,
+  requestHint,
   runSolution,
   runStressTest,
   saveNotes,
   saveSolution,
+  type HintEngineStatus,
+  type HintLevel,
+  type HintResponse,
   type LanguageInfo,
   type LintReport,
   type RunCodeResponse,
@@ -29,7 +34,15 @@ interface WorkspaceEditorPaneProps {
 }
 
 type SaveState = "loading" | "saved" | "unsaved" | "saving" | "error";
-type RunnerTab = "samples" | "custom" | "stress" | "graph" | "lint" | "notes" | "history";
+type RunnerTab =
+  | "samples"
+  | "custom"
+  | "stress"
+  | "graph"
+  | "lint"
+  | "hints"
+  | "notes"
+  | "history";
 
 function verdictClass(verdict: TestVerdict | SubmissionVerdict): string {
   switch (verdict) {
@@ -95,6 +108,12 @@ export function WorkspaceEditorPane({
   const [lintReport, setLintReport] = useState<LintReport | null>(null);
   const [lintRunning, setLintRunning] = useState(false);
   const [lintError, setLintError] = useState("");
+  const [hintStatus, setHintStatus] = useState<HintEngineStatus | null>(null);
+  const [hints, setHints] = useState<Partial<Record<HintLevel, HintResponse>>>(
+    {}
+  );
+  const [hintLoading, setHintLoading] = useState<HintLevel | null>(null);
+  const [hintError, setHintError] = useState("");
 
   const codeRef = useRef(code);
   codeRef.current = code;
@@ -125,6 +144,8 @@ export function WorkspaceEditorPane({
     setStressResult(null);
     setStressError("");
     setStressLoaded(false);
+    setHints({});
+    setHintError("");
 
     async function load() {
       try {
@@ -208,6 +229,8 @@ export function WorkspaceEditorPane({
     setStressResult(null);
     setStressError("");
     setStressLoaded(false);
+    setHints({});
+    setHintError("");
     try {
       const workspace = await getWorkspace(problemId, nextLanguage);
       setLanguage(workspace.language);
@@ -343,6 +366,30 @@ export function WorkspaceEditorPane({
       );
     } finally {
       setLintRunning(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab !== "hints" || hintStatus) return;
+    void getHintStatus()
+      .then((status) => setHintStatus(status))
+      .catch(() => {});
+  }, [activeTab, hintStatus]);
+
+  async function handleRequestHint(level: HintLevel) {
+    setHintLoading(level);
+    setHintError("");
+    try {
+      const response = await requestHint(problemId, {
+        level,
+        code: codeRef.current,
+        language: languageRef.current,
+      });
+      setHints((prev) => ({ ...prev, [level]: response }));
+    } catch (err) {
+      setHintError(err instanceof Error ? err.message : "Failed to get hint.");
+    } finally {
+      setHintLoading(null);
     }
   }
 
@@ -494,6 +541,13 @@ export function WorkspaceEditorPane({
           </button>
           <button
             type="button"
+            className={`runner-tab ${activeTab === "hints" ? "active" : ""}`}
+            onClick={() => setActiveTab("hints")}
+          >
+            Hints
+          </button>
+          <button
+            type="button"
             className={`runner-tab ${activeTab === "notes" ? "active" : ""}`}
             onClick={() => setActiveTab("notes")}
           >
@@ -526,6 +580,67 @@ export function WorkspaceEditorPane({
         </div>
 
         <div className="runner-body">
+          {activeTab === "hints" && (
+            <div className="stress-panel">
+              <div className="stress-controls">
+                <div className="filter-group">
+                  {(
+                    [
+                      ["nudge", "1. Nudge"],
+                      ["approach", "2. Approach"],
+                      ["edge_case", "3. Edge Case"],
+                    ] as const
+                  ).map(([level, label]) => (
+                    <button
+                      key={level}
+                      type="button"
+                      className={`notes-mode-btn ${hints[level] ? "active" : ""}`}
+                      disabled={hintLoading !== null}
+                      onClick={() => void handleRequestHint(level)}
+                    >
+                      {hintLoading === level ? "Thinking..." : label}
+                    </button>
+                  ))}
+                </div>
+                <span className="muted-sm">
+                  {hintStatus?.available
+                    ? `Ollama: ${hintStatus.model}`
+                    : "Offline heuristics"}
+                </span>
+              </div>
+
+              {hintError && <div className="inline-error">{hintError}</div>}
+
+              {Object.keys(hints).length === 0 && !hintLoading && (
+                <p className="runner-hint">
+                  Unlock progressive hints step-by-step without spoiling the
+                  full solution. Automatically uses local Ollama if running, or
+                  built-in tag heuristics offline.
+                </p>
+              )}
+
+              {(["nudge", "approach", "edge_case"] as const).map((level) => {
+                const entry = hints[level];
+                if (!entry) return null;
+                return (
+                  <div key={level} className="result-card">
+                    <div className="result-header">
+                      <span className="badge badge-rating">
+                        {level === "edge_case" ? "Edge Case" : level}
+                      </span>
+                      <span className="muted-sm" style={{ marginLeft: "auto" }}>
+                        {entry.source === "ollama"
+                          ? `Ollama (${entry.model})`
+                          : "Offline"}
+                      </span>
+                    </div>
+                    <ProblemMarkdown content={entry.hint} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {activeTab === "lint" && (
             <div className="stress-panel">
               <div className="stress-controls">

@@ -6,6 +6,7 @@ All notable changes to DevVault will be documented here.
 
 ## Added
 
+- Added progressive Hint engine (`HintService`, `GET /api/workspaces/hint-status`, `POST /api/workspaces/:id/hint`, and `Hints` tab in `WorkspaceEditorPane`) using local Ollama when available and built-in offline tag/linter heuristics as fallback.
 - Added offline CP Bug & Complexity Linter (`CodeLintService`, `POST /api/workspaces/:id/lint`, and `Lint` tab in `WorkspaceEditorPane`) with rough complexity estimation and C++/C/Python pitfall checks.
 - Added SM-2 Spaced-Repetition Review Engine (`review_schedule` table, `ReviewRepository`, `ReviewService`, `/api/reviews`, `/reviews` page, auto-enrollment on local `AC`, and inline grade bar on solved problem pages).
 - Added offline SVG Graph / Tree Visualizer (`GraphVisualizer.tsx`, `Graph` tab in `WorkspaceEditorPane`) supporting unweighted/weighted edge lists, Tree/Circle layouts, Directed/Undirected mode, Skip 1st line toggle, self-loops, and draggable nodes.

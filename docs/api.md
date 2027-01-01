@@ -83,6 +83,16 @@ Body: `{ "code": "...", "language": "cpp" }`
 
 Runs an offline static analyzer estimating rough time complexity and detecting common CP pitfalls (`std::endl`, missing fast I/O, `unordered_map` hack risk, large local stack arrays, `pow()` precision risk, slow Python `input()` / `pop(0)`, missing recursion limit).
 
+## GET /api/workspaces/hint-status
+
+Checks whether a local Ollama server is reachable (`OLLAMA_URL`, default `http://127.0.0.1:11434`) and reports the selected model.
+
+## POST /api/workspaces/:id/hint
+
+Body: `{ "level": "nudge" | "approach" | "edge_case", "code"?: "...", "language"?: "cpp" }`
+
+Returns a progressive Socratic hint without spoiling full solution code, using local Ollama when running or built-in offline tag + linter heuristics as fallback.
+
 ## GET /api/analytics
 
 Returns offline-capable analytics combining local workspace submissions and synced Codeforces history: KPIs, rating distribution, verdict breakdown, 30-day activity, Bayesian-smoothed tag mastery / weakness scores, and top 5 recommended next problems.

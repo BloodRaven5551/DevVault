@@ -2,10 +2,12 @@ import { Request, Response } from "express";
 import { WorkspaceService } from "../../services/WorkspaceService";
 import { StressTestService } from "../../services/StressTestService";
 import { CodeLintService } from "../../services/CodeLintService";
+import { HintService, type HintLevel } from "../../services/HintService";
 
 const service = new WorkspaceService();
 const stressService = new StressTestService();
 const lintService = new CodeLintService();
+const hintService = new HintService();
 
 export async function getLanguages(_req: Request, res: Response) {
   try {
@@ -218,5 +220,43 @@ export async function lintSolution(
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to lint solution." });
+  }
+}
+
+export async function getHintStatus(_req: Request, res: Response) {
+  try {
+    res.json(await hintService.getOllamaStatus());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to check hint engine status." });
+  }
+}
+
+export async function generateHint(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  try {
+    const { level, code, language } = req.body ?? {};
+    const validLevels = new Set<HintLevel>(["nudge", "approach", "edge_case"]);
+    if (!validLevels.has(level)) {
+      return res
+        .status(400)
+        .json({ error: "Invalid 'level'. Expected nudge, approach, or edge_case." });
+    }
+
+    const hint = await hintService.getHint(
+      req.params.id,
+      level,
+      typeof code === "string" ? code : undefined,
+      typeof language === "string" ? language : undefined
+    );
+    if (!hint) {
+      return res.status(404).json({ error: "Problem not found." });
+    }
+    res.json(hint);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to generate hint." });
   }
 }
